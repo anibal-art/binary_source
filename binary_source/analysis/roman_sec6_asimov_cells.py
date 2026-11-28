@@ -433,7 +433,7 @@ def pilot(args):
     elif "tE" in GRIDS[grid]:
         # (geometry, g, F146, u0, xi_E, P) indices: every u0, short and long periods
         n = len(P) - 1
-        cases = [(1, 0, 0, 0, 5, n // 5), (1, 0, 0, 1, 8, n // 2), (5, 0, 0, 2, 10, 4 * n // 5)]
+        cases = [(1, 0, 0, 0, 5, n // 5), (1, 0, 0, 1, 8, n // 2), (5, 0, 0, 2, 9, 4 * n // 5)]
     elif grid.startswith("xiP2lum"):
         # (geometry, g, F146, u0, xi_rel, P) indices: every u0, short and long periods
         cases = [(1, 0, 0, 0, 10, 14), (1, 0, 0, 1, 12, 5), (5, 0, 0, 2, 14, 25), (2, 0, 0, 1, 16, 20)]

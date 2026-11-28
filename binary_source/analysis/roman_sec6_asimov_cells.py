@@ -143,6 +143,18 @@ for _name, (_qm, _qf), _seed in (("xiP2lum_q0p5_f0p05", (0.5, 0.05), 4_200_000_0
                     "summary": f"roman_sec6_asimov_{_name}.npz"}
 
 
+# Dark companion at other Einstein timescales (tE = 10 and 100 d): the u0 of the
+# paper maps, F146 = 21, g = 0, every other xi_E node of xiP.  The intrinsic D maps
+# do not depend on tE; these grids test how the Roman detection contour, in units
+# of D, changes with tE (season coverage and epochs per tE).
+for _name, _te, _seed in (("xiP_tE10", 10.0, 4_270_000_000),
+                          ("xiP_tE100", 100.0, 4_280_000_000)):
+    GRIDS[_name] = {"u0": np.array([0.01, 0.3, 1.0]), "xi": XI_E_GRID[::4], "tE": _te,
+                    "seed_base": _seed, "mags": np.array([21.0]), "blends": np.array([0.0]),
+                    "out": REPO_ROOT / "results/roman_sec6_asimov_tE" / _name,
+                    "summary": f"roman_sec6_asimov_{_name}.npz"}
+
+
 # Every event_index (seed_base + flat index) is a numpy legacy seed, < 2**32.
 SEED_MAX = 2**32 - 1
 
@@ -153,6 +165,11 @@ def mags(grid):
 
 def blends(grid):
     return GRIDS[grid].get("blends", BLEND_RATIOS)
+
+
+def te(grid):
+    """Einstein timescale [d] of the grid (default TE)."""
+    return float(GRIDS[grid].get("tE", TE))
 
 
 def q_pair(grid):
@@ -189,7 +206,7 @@ def period_grid(policy_path, grid="u0P"):
     pmin, pmax = float(rule["period_min_days"]), float(rule["period_max_days"])
     if grid == "u0P":
         return np.geomspace(pmin, pmax, N_P)
-    P = TE * PTE_GRID
+    P = te(grid) * PTE_GRID
     return P[(P >= pmin * (1 - 1e-12)) & (P <= pmax * (1 + 1e-12))]
 
 
@@ -248,7 +265,7 @@ def one_case(grid, ig, ib, im, iu, ix, ip, P, pspl_h0_starts=None):
         event_index=seed,
         P_days=float(P[ip]),
         u0=float(GRIDS[grid]["u0"][iu]),
-        tE=TE,
+        tE=te(grid),
         source_mag_ab=source1_mag(grid, mags(grid)[im]),
         fit_window_tE=FIT_WINDOW_TE,
         phi=float(phi),
@@ -364,7 +381,7 @@ def worker(job):
     out.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         out, **res, error=err, P_days=P,
-        u0=GRIDS[grid]["u0"][iu], tE=TE, F146=mags(grid)[im], blend_ratio=blends(grid)[ib],
+        u0=GRIDS[grid]["u0"][iu], tE=te(grid), F146=mags(grid)[im], blend_ratio=blends(grid)[ib],
         xi_E=(np.nan if GRIDS[grid]["xi"] is None else GRIDS[grid]["xi"][ix]), grid=grid,
         geometry=GEO[ig], t0=T0_DEFAULT, q_mass=q_pair(grid)[0], q_flux=q_pair(grid)[1],
         xi_kind=GRIDS[grid].get("xi_kind", "E"), mag_kind=GRIDS[grid].get("mag_kind", "source1"),
@@ -408,11 +425,15 @@ def pilot(args):
     print(f"provenance: {provenance()}")
     print(f"grid {grid}: u0 ({len(u0s)}): {np.round(u0s, 5).tolist()}")
     if xis is not None:
-        print(f"{'xi_rel' if GRIDS[grid].get('xi_kind', 'E') == 'rel' else 'xi_E'} ({len(xis)}): {xis[0]:.4g} .. {xis[-1]:.4g};  P/tE {P[0] / TE:.3g} .. {P[-1] / TE:.3g}")
+        print(f"{'xi_rel' if GRIDS[grid].get('xi_kind', 'E') == 'rel' else 'xi_E'} ({len(xis)}): {xis[0]:.4g} .. {xis[-1]:.4g};  P/tE {P[0] / te(grid):.3g} .. {P[-1] / te(grid):.3g}")
     print(f"P grid ({len(P)}): {P[0]:.1f} .. {P[-1]:.1f} d")
     print(f"tasks = {len(tasks(grid))}, cases = {len(tasks(grid)) * len(P)}")
     if grid == "u0P":
         cases = [(0, 0, 1, 8, 0, 30), (0, 2, 1, 8, 0, 30), (1, 0, 2, 12, 0, 45), (5, 1, 0, 4, 0, 10)]
+    elif "tE" in GRIDS[grid]:
+        # (geometry, g, F146, u0, xi_E, P) indices: every u0, short and long periods
+        n = len(P) - 1
+        cases = [(1, 0, 0, 0, 5, n // 5), (1, 0, 0, 1, 8, n // 2), (5, 0, 0, 2, 10, 4 * n // 5)]
     elif grid.startswith("xiP2lum"):
         # (geometry, g, F146, u0, xi_rel, P) indices: every u0, short and long periods
         cases = [(1, 0, 0, 0, 10, 14), (1, 0, 0, 1, 12, 5), (5, 0, 0, 2, 14, 25), (2, 0, 0, 1, 16, 20)]
@@ -459,11 +480,11 @@ def summarize(args):
             n_err[idx] = d["error"] != ""
             commits.add((str(d["code_commit"]), str(d["roman_rubin_commit"])))
     dest = Path(args.out) / GRIDS[grid]["summary"]
-    extra = {} if xis is None else {"xiE_grid": xis, "PtE_grid": P / TE}
+    extra = {} if xis is None else {"xiE_grid": xis, "PtE_grid": P / te(grid)}
     np.savez_compressed(
         dest, **{k.upper(): v for k, v in out.items()}, N_ERROR=n_err, grid=grid, **extra,
         geometry=GEO, blend_ratio=blends(grid), F146=mags(grid), u0_grid=u0s, P_days=P,
-        tE=TE, t0=T0_DEFAULT, q_mass=q_pair(grid)[0], q_flux=q_pair(grid)[1],
+        tE=te(grid), t0=T0_DEFAULT, q_mass=q_pair(grid)[0], q_flux=q_pair(grid)[1],
         xi_kind=GRIDS[grid].get("xi_kind", "E"), mag_kind=GRIDS[grid].get("mag_kind", "source1"),
         rEhat_AU=bs.REHAT_AU,
         fit_window="whole survey", photometric_filter=PHOTOMETRIC_FILTER, asimov=True,
@@ -497,7 +518,7 @@ UMIN_XI_OVER_U0 = np.array([0.5, 2.0, 10.0])         # nearest xi_E nodes of the
 def umin_axes(grid, policy):
     """Period grid, P indices, and xi_E indices per u0 used by --umin."""
     P = period_grid(policy, grid)
-    ips = sorted({int(np.argmin(np.abs(np.log(P / TE / r)))) for r in UMIN_PTE})
+    ips = sorted({int(np.argmin(np.abs(np.log(P / te(grid) / r)))) for r in UMIN_PTE})
     xis = GRIDS[grid]["xi"]
     ixs = [sorted({int(np.argmin(np.abs(np.log(xis / (u0 * r))))) for r in UMIN_XI_OVER_U0})
            for u0 in GRIDS[grid]["u0"]]
@@ -511,7 +532,7 @@ def umin_case(job):
     theta, phi, inc = GEO[ig]
     u0, xi = cell_values(grid, iu, ix)
     sim = bs.simulate_roman_bspl(
-        event_index=0, P_days=float(P_days), u0=u0, tE=TE, t0=T0_DEFAULT,
+        event_index=0, P_days=float(P_days), u0=u0, tE=te(grid), t0=T0_DEFAULT,
         source_mag_ab=float(MAGS[im]), asimov=True, truth_parallax=False, q_flux=0.0,
         time_window_te=FIT_WINDOW_TE, apply_photometric_filter=PHOTOMETRIC_FILTER,
         phi=float(phi), inclination=float(inc), theta=float(theta),
@@ -550,7 +571,7 @@ def umin(args):
     if args.umin_limit is not None:
         idx = idx[:args.umin_limit]
     print(f"provenance: {provenance()}")
-    print(f"--umin, grid {grid}: P/tE nodes {np.round(P[ips] / TE, 3).tolist()}, "
+    print(f"--umin, grid {grid}: P/tE nodes {np.round(P[ips] / te(grid), 3).tolist()}, "
           f"{len(idx)} simulations (no fits)")
     out = np.full((len(idx), 4), np.nan)
     with ProcessPoolExecutor(max_workers=args.workers) as ex:
@@ -566,11 +587,11 @@ def umin(args):
     a = np.array(idx)
     lam = np.array([cell_lambda(args.out, grid, ig, im, iu, ix, ip, P) for ig, im, iu, ix, ip in idx])
     rec = dict(geometry_index=a[:, 0], F146=MAGS[a[:, 1]], u0=u0s[a[:, 2]], xi_E=xis[a[:, 3]],
-               PtE=P[a[:, 4]] / TE, u_min=out[:, 0], t_u_min=out[:, 1], u_t0=out[:, 2],
+               PtE=P[a[:, 4]] / te(grid), u_min=out[:, 0], t_u_min=out[:, 1], u_t0=out[:, 2],
                dt_t0=out[:, 3], lambda_cell=lam)
     dest = Path(args.out) / f"umin_{grid}.npz"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(dest, **rec, rho=UMIN_RHO, tE=TE, t0=T0_DEFAULT, blend_ratio=0.0,
+    np.savez_compressed(dest, **rec, rho=UMIN_RHO, tE=te(grid), t0=T0_DEFAULT, blend_ratio=0.0,
                         photometric_filter=PHOTOMETRIC_FILTER, **provenance())
 
     # u at the epoch nearest t0 must be u0 (convention check; epochs within 0.01 d)

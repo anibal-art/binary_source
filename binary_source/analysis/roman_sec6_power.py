@@ -531,6 +531,8 @@ def main():
                     help="intrinsic summaries for --ddet, same order")
     ap.add_argument("--ddet-blend", nargs="+", type=float, default=[0.0],
                     help="blend ratios g = F_B/F_S used by --ddet")
+    ap.add_argument("--allow-te-mismatch", action="store_true",
+                    help="use H0 thresholds calibrated at another tE than the Asimov grid")
     ap.add_argument("--k-h1", type=float, default=None,
                     help="degrees of freedom of the noncentral chi2 under H1 (from --validate); "
                          "default: H0 k_local of each node")
@@ -550,6 +552,14 @@ def main():
     c0 = float(summary["c0"])
     check_summary(summary)
     A = np.load(args.asimov, allow_pickle=False)
+    te_h0 = sorted({float(m) for r in summary["rows"]
+                    for m in re.findall(r":tE(\d+(?:\.\d+)?):", str(r["config_id"]))})
+    te_a = float(A["tE"])
+    if te_h0 and not any(np.isclose(te_a, t) for t in te_h0):
+        if not args.allow_te_mismatch:
+            raise SystemExit(f"Asimov tE = {te_a:g} d but H0 thresholds at tE = {te_h0} d "
+                             "(--allow-te-mismatch to use them anyway)")
+        print(f"NOTE: Asimov tE = {te_a:g} d; H0 thresholds calibrated at tE = {te_h0} d")
     blend, mags, u0, P = (np.asarray(A[k], float) for k in ("blend_ratio", "F146", "u0_grid", "P_days"))
     lam = np.asarray(A["DELTA_CHI2_PSPL"], float)            # (geo, g, F146, u0, P)
     n_geo = lam.shape[0]

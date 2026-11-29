@@ -323,7 +323,8 @@ def audit_starts(args):
     band = (lv >= AUDIT_BAND[0]) & (lv <= AUDIT_BAND[1])
     n = int(args.audit_starts)
     pick_in = rng.choice(np.flatnonzero(band), size=min(n, band.sum()), replace=False)
-    pick_out = rng.choice(np.flatnonzero(~band), size=min(n // 4, (~band).sum()), replace=False)
+    n_out = n // 4 if args.audit_outside is None else int(args.audit_outside)
+    pick_out = rng.choice(np.flatnonzero(~band), size=min(n_out, (~band).sum()), replace=False)
     sel = cells[np.concatenate([pick_in, pick_out])]
     print(f"provenance: {provenance()}")
     print(f"grid {grid}: {band.sum()} cells with lambda in {AUDIT_BAND}, {(~band).sum()} outside; "
@@ -631,6 +632,8 @@ def main():
     g.add_argument("--audit-starts", type=int, default=None, metavar="N",
                    help="re-fit N cells with lambda in [5, 100] (and N/4 others) with the "
                         "policy PSPL starts; compare with the one-start lambda of the summary")
+    ap.add_argument("--audit-outside", type=int, default=None,
+                    help="--audit-starts: cells outside the lambda band (default N/4)")
     g.add_argument("--umin", action="store_true",
                    help="finite-source check: closest approach of the luminous source (no fits)")
     ap.add_argument("--umin-limit", type=int, default=None,

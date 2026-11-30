@@ -289,6 +289,7 @@ def run_case(
     q_flux=0.0,
     q_mass=None,
     pspl_h0_starts=None,
+    t0=T0_DEFAULT,
 ):
     # pspl_h0_starts: None (one PSPL start at the truth, as the maps) or the
     # policy starts of fit_pspl_comparison(h0_starts=...) (--audit-starts).
@@ -308,7 +309,7 @@ def run_case(
             P_days=float(P_days),
             u0=float(u0),
             tE=float(tE),
-            t0=T0_DEFAULT,
+            t0=float(t0),
             source_mag_ab=float(
                 source_mag_ab
             ),

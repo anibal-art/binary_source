@@ -531,6 +531,8 @@ def main():
                     help="intrinsic summaries for --ddet, same order")
     ap.add_argument("--ddet-blend", nargs="+", type=float, default=[0.0],
                     help="blend ratios g = F_B/F_S used by --ddet")
+    ap.add_argument("--allow-t0-mismatch", action="store_true",
+                    help="use H0 thresholds calibrated with the peak at another t0")
     ap.add_argument("--allow-te-mismatch", action="store_true",
                     help="use H0 thresholds calibrated at another tE than the Asimov grid")
     ap.add_argument("--k-h1", type=float, default=None,
@@ -560,6 +562,12 @@ def main():
             raise SystemExit(f"Asimov tE = {te_a:g} d but H0 thresholds at tE = {te_h0} d "
                              "(--allow-te-mismatch to use them anyway)")
         print(f"NOTE: Asimov tE = {te_a:g} d; H0 thresholds calibrated at tE = {te_h0} d")
+    T0_H0 = 2461849.0                                     # season 3 midpoint, as the H0 catalogues
+    if not np.isclose(float(A["t0"]), T0_H0, rtol=0.0, atol=1e-6):
+        if not args.allow_t0_mismatch:
+            raise SystemExit(f"Asimov t0 = {float(A['t0'])} but H0 thresholds at t0 = {T0_H0} "
+                             "(--allow-t0-mismatch to use them anyway)")
+        print(f"NOTE: Asimov t0 = {float(A['t0'])}; H0 thresholds calibrated at t0 = {T0_H0}")
     blend, mags, u0, P = (np.asarray(A[k], float) for k in ("blend_ratio", "F146", "u0_grid", "P_days"))
     lam = np.asarray(A["DELTA_CHI2_PSPL"], float)            # (geo, g, F146, u0, P)
     n_geo = lam.shape[0]

@@ -155,6 +155,19 @@ for _name, _te, _seed in (("xiP_tE10", 10.0, 4_270_000_000),
                     "summary": f"roman_sec6_asimov_{_name}.npz"}
 
 
+# Peak near the start of the high-cadence season (season 3 starts at JD 2461812.5;
+# t0 = start + 5 d), instead of its midpoint: the least favourable coverage of one
+# side of the event.  u0 = 0.3 and 1, tE = 30 and 100 d, F146 = 21, g = 0.
+T0_EDGE = 2461817.5
+for _name, _te, _seed in (("xiP_tE30_edge", 30.0, 4_285_000_000),
+                          ("xiP_tE100_edge", 100.0, 4_290_000_000)):
+    GRIDS[_name] = {"u0": np.array([0.3, 1.0]), "xi": XI_E_GRID[::4], "tE": _te,
+                    "t0": T0_EDGE, "seed_base": _seed, "mags": np.array([21.0]),
+                    "blends": np.array([0.0]),
+                    "out": REPO_ROOT / "results/roman_sec6_asimov_tE" / _name,
+                    "summary": f"roman_sec6_asimov_{_name}.npz"}
+
+
 # Every event_index (seed_base + flat index) is a numpy legacy seed, < 2**32.
 SEED_MAX = 2**32 - 1
 
@@ -170,6 +183,11 @@ def blends(grid):
 def te(grid):
     """Einstein timescale [d] of the grid (default TE)."""
     return float(GRIDS[grid].get("tE", TE))
+
+
+def t0of(grid):
+    """Time of the peak [JD] of the grid (default T0_DEFAULT, season 3 midpoint)."""
+    return float(GRIDS[grid].get("t0", T0_DEFAULT))
 
 
 def q_pair(grid):
@@ -266,6 +284,7 @@ def one_case(grid, ig, ib, im, iu, ix, ip, P, pspl_h0_starts=None):
         P_days=float(P[ip]),
         u0=float(GRIDS[grid]["u0"][iu]),
         tE=te(grid),
+        t0=t0of(grid),
         source_mag_ab=source1_mag(grid, mags(grid)[im]),
         fit_window_tE=FIT_WINDOW_TE,
         phi=float(phi),
@@ -384,7 +403,7 @@ def worker(job):
         out, **res, error=err, P_days=P,
         u0=GRIDS[grid]["u0"][iu], tE=te(grid), F146=mags(grid)[im], blend_ratio=blends(grid)[ib],
         xi_E=(np.nan if GRIDS[grid]["xi"] is None else GRIDS[grid]["xi"][ix]), grid=grid,
-        geometry=GEO[ig], t0=T0_DEFAULT, q_mass=q_pair(grid)[0], q_flux=q_pair(grid)[1],
+        geometry=GEO[ig], t0=t0of(grid), q_mass=q_pair(grid)[0], q_flux=q_pair(grid)[1],
         xi_kind=GRIDS[grid].get("xi_kind", "E"), mag_kind=GRIDS[grid].get("mag_kind", "source1"),
         rEhat_AU=bs.REHAT_AU, fit_window="whole survey", photometric_filter=PHOTOMETRIC_FILTER,
         asimov=True, fit_policy=str(policy), **commits,
@@ -433,8 +452,9 @@ def pilot(args):
         cases = [(0, 0, 1, 8, 0, 30), (0, 2, 1, 8, 0, 30), (1, 0, 2, 12, 0, 45), (5, 1, 0, 4, 0, 10)]
     elif "tE" in GRIDS[grid]:
         # (geometry, g, F146, u0, xi_E, P) indices: every u0, short and long periods
-        n = len(P) - 1
-        cases = [(1, 0, 0, 0, 5, n // 5), (1, 0, 0, 1, 8, n // 2), (5, 0, 0, 2, 9, 4 * n // 5)]
+        n, nu = len(P) - 1, len(u0s)
+        cases = [(1, 0, 0, 0, 5, n // 5), (1, 0, 0, min(1, nu - 1), 8, n // 2),
+                 (5, 0, 0, nu - 1, 9, 4 * n // 5)]
     elif grid.startswith("xiP2lum"):
         # (geometry, g, F146, u0, xi_rel, P) indices: every u0, short and long periods
         cases = [(1, 0, 0, 0, 10, 14), (1, 0, 0, 1, 12, 5), (5, 0, 0, 2, 14, 25), (2, 0, 0, 1, 16, 20)]
@@ -485,7 +505,7 @@ def summarize(args):
     np.savez_compressed(
         dest, **{k.upper(): v for k, v in out.items()}, N_ERROR=n_err, grid=grid, **extra,
         geometry=GEO, blend_ratio=blends(grid), F146=mags(grid), u0_grid=u0s, P_days=P,
-        tE=te(grid), t0=T0_DEFAULT, q_mass=q_pair(grid)[0], q_flux=q_pair(grid)[1],
+        tE=te(grid), t0=t0of(grid), q_mass=q_pair(grid)[0], q_flux=q_pair(grid)[1],
         xi_kind=GRIDS[grid].get("xi_kind", "E"), mag_kind=GRIDS[grid].get("mag_kind", "source1"),
         rEhat_AU=bs.REHAT_AU,
         fit_window="whole survey", photometric_filter=PHOTOMETRIC_FILTER, asimov=True,

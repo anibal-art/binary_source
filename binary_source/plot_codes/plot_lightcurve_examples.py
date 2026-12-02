@@ -2061,7 +2061,7 @@ def expansion_terms_figure():
 # --terms-pairs, panel b): light-centroid region, near the boundary, separation region.
 EXPANSION_CASES_PAIR = {"q_mass": 0.8, "q_flux": 0.3}   # B = 0.444, eta = 0.231
 EXPANSION_CASES_XI = 0.08                               # xi_rel / u0 = 0.27
-EXPANSION_CASES_P = (1.0, 8.0, 30.0)
+EXPANSION_CASES_P = (1.0, 4.0, 30.0)
 
 
 def expansion_cases_figure():
@@ -2076,6 +2076,8 @@ def expansion_cases_figure():
     import sys
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from paper_style import C_BLUE, C_VERMILION
+    import matplotlib.patheffects as pe
+
     def sci(x):
         m, e = f"{x:.1e}".split("e")
         return rf"{m}\times10^{{{int(e)}}}"
@@ -2084,9 +2086,9 @@ def expansion_cases_figure():
     qm, qf = c["q_mass"], c["q_flux"]
     B, eta = qm / (1 + qm), qf / (1 + qf)
     ncol = len(EXPANSION_CASES_P)
-    fig = plt.figure(figsize=(7.1, 4.6))
-    gs = fig.add_gridspec(2, ncol, height_ratios=[0.8, 1.5], hspace=0.30, wspace=0.28,
-                          left=0.085, right=0.985, bottom=0.10, top=0.84)
+    fig = plt.figure(figsize=(7.1, 4.9))
+    gs = fig.add_gridspec(2, ncol, height_ratios=[0.8, 1.5], hspace=0.48, wspace=0.28,
+                          left=0.085, right=0.985, bottom=0.09, top=0.86)
     lines = [f"# pair q_M={qm:g} q_f={qf:g} B={B:.3f} eta={eta:.3f} xi_rel={EXPANSION_CASES_XI:g}"
              f" centroid impact parameter {PHOTOCENTER_U0}",
              "# case P/tE D_exact D_term1 D_term2 max|A-(term1+term2)|"]
@@ -2109,17 +2111,26 @@ def expansion_cases_figure():
         half = 1.3 * float(np.max(np.abs(np.r_[out["source1_y"], out["source2_y"]] - ymid)))
         axt.set_xlim(-1.5, 1.5)
         axt.set_ylim(ymid - half, ymid + half)
+        i_a = int(np.argmin(np.abs(out["source1_x"] - 1.15)))
+        ya, yb2 = out["source1_y"][i_a], out["source2_y"][i_a]
+        xa = out["source1_x"][i_a]
+        axt.annotate("", xy=(xa, yb2), xytext=(xa, ya),
+                     arrowprops=dict(arrowstyle="<->", color=C_VERMILION, lw=0.8,
+                                     shrinkA=0, shrinkB=0), zorder=20)
+        axt.text(xa + 0.06, 0.5 * (ya + yb2), r"$\xi_{\rm rel}$", color=C_VERMILION,
+                 fontsize=7, ha="left", va="center", zorder=20,
+                 path_effects=[pe.withStroke(linewidth=1.5, foreground="white")])
         axt.set_xlabel(r"$\tau$", labelpad=1)
         if j == 0:
             axt.set_ylabel(r"$\beta$")
         axt.set_title(rf"({j + 1})  $P/t_E={P:g}$", fontsize=8)
         # residuals
         ax = fig.add_subplot(gs[1, j])
-        ax.plot(tau, r["exact"][0], color="black", lw=1.1, label="two luminous stars $-$ PSPL")
+        ax.plot(tau, r["exact"][0], color="black", lw=1.1, label="BSPL $-$ PSPL")
         ax.plot(tau, r["term1"][0], color=C_BLUE, lw=1.0,
-                label="term 1: light centroid (xallarap)")
+                label="light-centroid term only (xallarap)")
         ax.plot(tau, r["term2"][0], color=C_VERMILION, lw=1.0, ls="--",
-                label="term 2: separation (binary source)")
+                label="separation term only (binary source)")
         ax.axhline(0.0, color="0.75", lw=0.5)
         ax.set_xlim(-METRIC_WINDOW_TE, METRIC_WINDOW_TE)
         ax.set_xlabel(r"$(t-t_0)/t_E$")
@@ -2134,11 +2145,14 @@ def expansion_cases_figure():
         print(lines[-1], flush=True)
     h1, l1 = axt.get_legend_handles_labels()
     h2, l2 = ax.get_legend_handles_labels()
-    fig.legend(h1 + h2, l1 + l2, loc="upper center", ncol=4, fontsize=6, frameon=False,
-               bbox_to_anchor=(0.53, 1.0), handlelength=2.0, columnspacing=1.0)
-    fig.text(0.985, 0.865, rf"$(q_M,q_f)=({qm:g},{qf:g})$, $\xi_{{\rm rel}}={EXPANSION_CASES_XI:g}$, "
-             rf"$u_0={PHOTOCENTER_U0:g}$; tracks: vertical axis stretched",
-             ha="right", va="bottom", fontsize=6)
+    top_box = gs[0, 0].get_position(fig)
+    bot_box = gs[1, 0].get_position(fig)
+    fig.legend(h1, l1, loc="lower center", ncol=4, fontsize=6.5, frameon=False,
+               bbox_to_anchor=(0.53, top_box.y1 + 0.045), handlelength=2.0,
+               columnspacing=1.2)
+    fig.legend(h2, l2, loc="lower center", ncol=3, fontsize=6.5, frameon=False,
+               bbox_to_anchor=(0.53, bot_box.y1 + 0.005), handlelength=2.0,
+               columnspacing=1.2)
     png, pdf = OUTDIR / "expansion_cases.png", OUTDIR / "expansion_cases.pdf"
     fig.savefig(png, dpi=300)
     fig.savefig(pdf)

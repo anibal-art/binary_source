@@ -376,7 +376,8 @@ def terms_figure(dark_path, pair_paths, u0, outdir):
     (left) R = median over orientations of D_term1 / D_pair, with the contour
     R = TERMS_R_LEVEL and the pair's D contours; (right) D_pair / D_static, with
     D_static the pair's own map at the largest P/tE (frozen orbit), and the contour
-    D_pair = TERMS_FLOOR_LEVEL x D_static. Hatched: xi_rel > TERMS_XI_OVER_U0_MAX u0.
+    D_pair = TERMS_FLOOR_LEVEL x D_static. Dotted line: xi_rel = TERMS_XI_OVER_U0_MAX u0,
+    beyond which the expansion is not used.
     """
     from matplotlib.colors import LogNorm
     Sd = np.load(dark_path, allow_pickle=False)
@@ -408,9 +409,10 @@ def terms_figure(dark_path, pair_paths, u0, outdir):
               f"| median R over map {np.nanmedian(R):.3g} | {path}")
 
     n = len(rows)
-    fig = plt.figure(figsize=(fig_width(1.0), 0.6 + 2.45 * n))
-    gs = fig.add_gridspec(n, 2, left=0.085, right=0.985, bottom=0.07 / n ** 0.5,
-                          top=1.0 - 0.55 / (0.6 + 2.45 * n), wspace=0.08, hspace=0.12)
+    fig = plt.figure(figsize=(fig_width(1.0), 0.85 + 2.45 * n))
+    height = 0.85 + 2.45 * n
+    gs = fig.add_gridspec(n, 2, left=0.085, right=0.985, bottom=0.45 / height,
+                          top=1.0 - 0.55 / height, wspace=0.08, hspace=0.10)
     for r, (qm, qf, B, eta, u0k, xs, pte, R, F, Dmed) in enumerate(rows):
         X, Y = np.meshgrid(xs, pte, indexing="ij")
         for c, (Z, norm, cmap, lev, ls) in enumerate((
@@ -423,12 +425,16 @@ def terms_figure(dark_path, pair_paths, u0, outdir):
             with np.errstate(divide="ignore", invalid="ignore"):
                 ax.contour(X, Y, np.log10(Z), levels=[np.log10(lev)], colors="white",
                            linewidths=LW_MAIN, linestyles=ls, zorder=10)
-            draw_D_contours(ax, xs, pte, Dmed, label=(c == 0), color=C_VERMILION)
+            cs = draw_D_contours(ax, xs, pte, Dmed, label=False, color=C_VERMILION)
+            if c == 0:
+                label_contours_avoiding(ax, cs, box=(0.08, 0.62, 0.06, 0.70))
             x_cut = TERMS_XI_OVER_U0_MAX * u0k
             if x_cut < xs[-1]:
-                ax.fill_betweenx([log_edges(pte)[0], log_edges(pte)[-1]], x_cut,
-                                 log_edges(xs)[-1], facecolor="none", edgecolor="0.85",
-                                 hatch="////", lw=0.0, zorder=11)
+                ax.axvline(x_cut, color="white", lw=LW_THIN, ls=(0, (1.5, 1.5)), zorder=11)
+                ax.text(x_cut * 1.12, 0.03, rf"$\xi_{{\rm rel}}={TERMS_XI_OVER_U0_MAX:g}\,u_0$",
+                        transform=ax.get_xaxis_transform(), rotation=90, ha="left",
+                        va="bottom", fontsize=FS_ANNOT - 2, color="white", zorder=30,
+                        path_effects=halo(1.2, "black"))
             ax.set_xscale("log"); ax.set_yscale("log")
             ax.set_xlim(log_edges(xs)[0], log_edges(xs)[-1])
             ax.set_ylim(log_edges(pte)[0], log_edges(pte)[-1])

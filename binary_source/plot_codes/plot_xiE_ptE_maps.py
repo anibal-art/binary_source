@@ -283,6 +283,10 @@ def main():
     ap.add_argument("--terms-pairs", nargs="+", default=None, metavar="SUMMARY",
                     help="two-luminous summaries: draw the expansion-terms maps and exit")
     ap.add_argument("--terms-u0", type=float, default=0.3)
+    ap.add_argument("--terms-marks", nargs="+", default=(), metavar="XI:PTE",
+                    help="numbered marks (xi_rel:P/tE) on the panel of --terms-marks-q")
+    ap.add_argument("--terms-marks-q", type=float, nargs=2, default=None,
+                    metavar=("QM", "QF"))
     ap.add_argument("--terms-dthr", type=float, default=TERMS_D_THRESHOLD,
                     help="D threshold of the regions (default: Roman D_det at u0 = 0.3)")
     args = ap.parse_args()
@@ -290,8 +294,10 @@ def main():
     if args.terms_pairs:
         if not args.summary:
             raise SystemExit("--terms-pairs needs --summary (the dark-companion map)")
+        marks = [tuple(float(v) for v in m.split(":")) for m in args.terms_marks]
         print("saved:", *terms_figure(args.summary, args.terms_pairs, args.terms_u0, args.out,
-                                       d_threshold=args.terms_dthr))
+                                       d_threshold=args.terms_dthr, marks=marks,
+                                       marks_q=args.terms_marks_q))
         return
 
     path = args.summary or find_summary()
@@ -374,7 +380,8 @@ def term1_from_dark(Ddark, xiE_grid, xi_eff):
     return out
 
 
-def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOLD):
+def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOLD,
+                 marks=(), marks_q=None):
     """
     One panel per luminous pair, at the u0 of the grid closest to `u0`, with three
     regions of the median-D map: D < d_threshold (indistinguishable from a PSPL);
@@ -420,8 +427,10 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
     cmap, norm = ListedColormap(colors), BoundaryNorm([-0.5, 0.5, 1.5, 2.5], 3)
     n = len(rows)
     width = fig_width(1.0)
-    fig = plt.figure(figsize=(width, 0.95 + width / n))
-    gs = fig.add_gridspec(1, n, left=0.085, right=0.985, bottom=0.17, top=0.78, wspace=0.08)
+    height = 0.80 + width / n
+    fig = plt.figure(figsize=(width, height))
+    gs = fig.add_gridspec(1, n, left=0.085, right=0.985, bottom=0.42 / height,
+                          top=1.0 - 0.62 / height, wspace=0.08)
     for r, (qm, qf, B, eta, u0k, xs, pte, R, F, Dmed) in enumerate(rows):
         region = np.where(Dmed < d_threshold, 0, np.where(R >= TERMS_R_LEVEL, 1, 2))
         region = np.where(np.isfinite(Dmed), region, np.nan)
@@ -457,10 +466,17 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                 transform=ax.transAxes, ha="left", va="bottom", fontsize=FS_ANNOT - 1.5,
                 zorder=30, path_effects=halo(1.5, "white"))
         panel_label(ax, "abcdefgh"[r], color="black", x=0.04, y=0.96)
+        if marks_q is not None and np.allclose((qm, qf), marks_q):
+            for k, (xm, pm) in enumerate(marks):
+                ax.plot(xm, pm, "o", ms=8, mfc="white", mec="black", mew=0.7, zorder=31)
+                ax.text(xm, pm, f"{k + 1}", ha="center", va="center", fontsize=6,
+                        zorder=32)
     fig.legend([Patch(facecolor=c, edgecolor="0.5", lw=0.4) for c in colors], names,
                loc="upper center", ncol=1, frameon=False, fontsize=FS_ANNOT - 1,
                bbox_to_anchor=(0.53, 1.0), handlelength=1.4)
-    fig.text(0.985, 0.80, rf"$u_0={rows[0][4]:g}$, $D_{{\rm thr}}={d_threshold:.1e}$",
+    m, e = f"{d_threshold:.1e}".split("e")
+    fig.text(0.985, 1.0 - 0.60 / height,
+             rf"$u_0={rows[0][4]:g}$, $D_{{\rm thr}}={float(m):g}\times10^{{{int(e)}}}$",
              ha="right", va="bottom", fontsize=FS_ANNOT - 1.5)
     stem = os.path.join(outdir, f"D_terms_xirel_ptE_u0_{rows[0][4]:g}".replace(".", "p"))
     out = save_figure(fig, stem)

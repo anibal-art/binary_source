@@ -2057,6 +2057,98 @@ def expansion_terms_figure():
     print(f"saved {png} {pdf} {OUTDIR / 'expansion_terms.txt'}")
 
 
+# Three points of the terms map of the pair (0.8, 0.3) at u0 = 0.3 (plot_xiE_ptE_maps.py
+# --terms-pairs, panel b): light-centroid region, near the boundary, separation region.
+EXPANSION_CASES_PAIR = {"q_mass": 0.8, "q_flux": 0.3}   # B = 0.444, eta = 0.231
+EXPANSION_CASES_XI = 0.08                               # xi_rel / u0 = 0.27
+EXPANSION_CASES_P = (1.0, 8.0, 30.0)
+
+
+def expansion_cases_figure():
+    """
+    Top: source-plane tracks of the two stars, the barycentre and the light centroid
+    (vertical axis stretched). Bottom: BSPL - best PSPL and its two parts, each the
+    residual of the best PSPL to that term alone (term 1: A(u_ph); term 2: A_cm + T2).
+    Colours as in the terms map: blue = light centroid (xallarap), vermilion =
+    separation (binary source).
+    """
+    import os
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from paper_style import C_BLUE, C_VERMILION
+    def sci(x):
+        m, e = f"{x:.1e}".split("e")
+        return rf"{m}\times10^{{{int(e)}}}"
+
+    c = dict(EXPANSION_CASES_PAIR)
+    qm, qf = c["q_mass"], c["q_flux"]
+    B, eta = qm / (1 + qm), qf / (1 + qf)
+    ncol = len(EXPANSION_CASES_P)
+    fig = plt.figure(figsize=(7.1, 4.6))
+    gs = fig.add_gridspec(2, ncol, height_ratios=[0.8, 1.5], hspace=0.30, wspace=0.28,
+                          left=0.085, right=0.985, bottom=0.10, top=0.84)
+    lines = [f"# pair q_M={qm:g} q_f={qf:g} B={B:.3f} eta={eta:.3f} xi_rel={EXPANSION_CASES_XI:g}"
+             f" centroid impact parameter {PHOTOCENTER_U0}",
+             "# case P/tE D_exact D_term1 D_term2 max|A-(term1+term2)|"]
+    for j, P in enumerate(EXPANSION_CASES_P):
+        c["P_over_tE"] = P
+        r = expansion_decomposition(c, EXPANSION_CASES_XI)
+        out = r["out"]
+        tau = (r["t"] - T0_TRUE) / TE_TRUE
+        # tracks
+        axt = fig.add_subplot(gs[0, j])
+        axt.plot(out["source1_x"], out["source1_y"], color="0.25", lw=0.4 + 1.2 * (1 - eta),
+                 label="star 1")
+        axt.plot(out["source2_x"], out["source2_y"], color="0.6", lw=0.4 + 1.2 * eta,
+                 label="star 2")
+        xb = (out["source1_x"] + qm * out["source2_x"]) / (1 + qm)
+        yb = (out["source1_y"] + qm * out["source2_y"]) / (1 + qm)
+        axt.plot(xb, yb, color="0.45", lw=0.7, ls=":", label="barycentre")
+        axt.plot(out["x_ph"], out["y_ph"], color=C_BLUE, lw=1.3, label="light centroid")
+        ymid = float(np.mean(out["y_ph"]))
+        half = 1.3 * float(np.max(np.abs(np.r_[out["source1_y"], out["source2_y"]] - ymid)))
+        axt.set_xlim(-1.5, 1.5)
+        axt.set_ylim(ymid - half, ymid + half)
+        axt.set_xlabel(r"$\tau$", labelpad=1)
+        if j == 0:
+            axt.set_ylabel(r"$\beta$")
+        axt.set_title(rf"({j + 1})  $P/t_E={P:g}$", fontsize=8)
+        # residuals
+        ax = fig.add_subplot(gs[1, j])
+        ax.plot(tau, r["exact"][0], color="black", lw=1.1, label="two luminous stars $-$ PSPL")
+        ax.plot(tau, r["term1"][0], color=C_BLUE, lw=1.0,
+                label="term 1: light centroid (xallarap)")
+        ax.plot(tau, r["term2"][0], color=C_VERMILION, lw=1.0, ls="--",
+                label="term 2: separation (binary source)")
+        ax.axhline(0.0, color="0.75", lw=0.5)
+        ax.set_xlim(-METRIC_WINDOW_TE, METRIC_WINDOW_TE)
+        ax.set_xlabel(r"$(t-t_0)/t_E$")
+        if j == 0:
+            ax.set_ylabel(r"$A - A_{\rm PSPL}$")
+        for k, (key, col) in enumerate((("exact", "black"), ("term1", C_BLUE),
+                                        ("term2", C_VERMILION))):
+            ax.text(0.97, 0.96 - 0.075 * k, rf"$D={sci(r[key][1])}$", transform=ax.transAxes,
+                    ha="right", va="top", fontsize=6.5, color=col)
+        lines.append(f"{j + 1} {P:g} {r['exact'][1]:.4g} {r['term1'][1]:.4g} "
+                     f"{r['term2'][1]:.4g} {r['recon_err']:.3g}")
+        print(lines[-1], flush=True)
+    h1, l1 = axt.get_legend_handles_labels()
+    h2, l2 = ax.get_legend_handles_labels()
+    fig.legend(h1 + h2, l1 + l2, loc="upper center", ncol=4, fontsize=6, frameon=False,
+               bbox_to_anchor=(0.53, 1.0), handlelength=2.0, columnspacing=1.0)
+    fig.text(0.985, 0.865, rf"$(q_M,q_f)=({qm:g},{qf:g})$, $\xi_{{\rm rel}}={EXPANSION_CASES_XI:g}$, "
+             rf"$u_0={PHOTOCENTER_U0:g}$; tracks: vertical axis stretched",
+             ha="right", va="bottom", fontsize=6)
+    png, pdf = OUTDIR / "expansion_cases.png", OUTDIR / "expansion_cases.pdf"
+    fig.savefig(png, dpi=300)
+    fig.savefig(pdf)
+    plt.close(fig)
+    (OUTDIR / "expansion_cases.txt").write_text("\n".join(lines) + "\n")
+    marks = " ".join(f"{EXPANSION_CASES_XI:g}:{P:g}" for P in EXPANSION_CASES_P)
+    print(f"saved {png} {pdf}\nmarks for the terms map: --terms-marks-q {qm:g} {qf:g} "
+          f"--terms-marks {marks}")
+
+
 def contact_sheet(rows, per_page=24):
     """Thumbnails of up to 4 candidates per (shape, dark/luminous), with their IDs."""
     from matplotlib.backends.backend_pdf import PdfPages
@@ -2229,6 +2321,8 @@ def main():
                     help="gallery figure of the chosen candidate IDs")
     ap.add_argument("--check-starts", type=int, nargs="+", default=None, metavar="ID",
                     help="PSPL fit from the truth vs a multistart grid, for gallery IDs")
+    ap.add_argument("--expansion-cases", action="store_true",
+                    help="three points of the terms map: tracks and the two terms (Section 5)")
     ap.add_argument("--expansion-terms", action="store_true",
                     help="terms of the expansion about the light centroid (Section 5)")
     ap.add_argument("--photocenter", action="store_true",
@@ -2237,6 +2331,10 @@ def main():
                     help="physical systems with D < 1e-2 and a biased tE (Fig. 3 comments)")
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
+    if args.expansion_cases:
+        set_paper_style()
+        expansion_cases_figure()
+        return
     if args.expansion_terms:
         set_paper_style()
         expansion_terms_figure()

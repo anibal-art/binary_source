@@ -1792,22 +1792,31 @@ def photocenter_figure():
     th, ph, la = PHOTOCENTER_ORIENT
 
     def run(c, xi_rel):
-        case = {"P_days": c["P_over_tE"] * TE_TRUE, "u0_true": PHOTOCENTER_U0, "theta": th,
-                "phi0": ph, "lambda_xi": la, "q_mass": c["q_mass"], "q_flux": c["q_flux"],
-                "xi_rel": xi_rel}
-        out = compute_case(case)
+        # pyLIMA's (t0, u0) belong to star 1; u0 of star 1 is corrected so that the
+        # light centroid passes at PHOTOCENTER_U0 from the lens, whatever xi_rel.
         qf = c["q_flux"]
-        xph = (out["source1_x"] + qf * out["source2_x"]) / (1.0 + qf)
-        yph = (out["source1_y"] + qf * out["source2_y"]) / (1.0 + qf)
+        u0_star1 = PHOTOCENTER_U0
+        for _ in range(4):
+            case = {"P_days": c["P_over_tE"] * TE_TRUE, "u0_true": u0_star1, "theta": th,
+                    "phi0": ph, "lambda_xi": la, "q_mass": c["q_mass"], "q_flux": qf,
+                    "xi_rel": xi_rel}
+            out = compute_case(case)
+            xph = (out["source1_x"] + qf * out["source2_x"]) / (1.0 + qf)
+            yph = (out["source1_y"] + qf * out["source2_y"]) / (1.0 + qf)
+            uph_min = float(np.min(np.hypot(xph, yph)))
+            if abs(uph_min - PHOTOCENTER_U0) < 1.0e-4:
+                break
+            u0_star1 += PHOTOCENTER_U0 - uph_min
         # point-lens magnification at |u_ph|: pspl_magnification with t0 = u0 = 0, tE = 1
         out["A_ph"] = pspl_magnification(np.hypot(xph, yph), 0.0, 0.0, 1.0)
         out["x_ph"], out["y_ph"] = xph, yph
+        out["u0_star1"], out["uph_min"] = u0_star1, uph_min
         return out
 
     ncol = len(PHOTOCENTER_CASES)
-    fig = plt.figure(figsize=(7.1, 6.4))
-    outer = fig.add_gridspec(2, ncol, height_ratios=[1.0, 1.6], hspace=0.22, wspace=0.30,
-                             left=0.08, right=0.985, bottom=0.07, top=0.97)
+    fig = plt.figure(figsize=(7.1, 5.6))
+    outer = fig.add_gridspec(2, ncol, height_ratios=[0.75, 1.6], hspace=0.16, wspace=0.30,
+                             left=0.08, right=0.985, bottom=0.08, top=0.95)
     for j, c in enumerate(PHOTOCENTER_CASES):
         out = run(c, c["xi_rel"])
         B, eta = c["q_mass"] / (1 + c["q_mass"]), c["q_flux"] / (1 + c["q_flux"])
@@ -1825,12 +1834,15 @@ def photocenter_figure():
         axt.plot(out["x_ph"], out["y_ph"], color="tab:blue", lw=1.0, label="light centroid")
         axt.plot(0, 0, marker="*", color="crimson", ms=6, ls="none")
         axt.set_xlim(-1.2, 1.2)
-        axt.set_ylim(PHOTOCENTER_U0 - 0.75, PHOTOCENTER_U0 + 0.75)
+        ymid = float(np.mean(out["y_ph"]))
+        axt.set_ylim(min(ymid - 0.4, -0.08), max(ymid + 0.4, 0.08))
         axt.set_aspect("equal", adjustable="box")
-        axt.set_xlabel(r"$\tau$")
+        axt.set_xlabel(r"$\tau$", labelpad=1)
         if j == 0:
             axt.set_ylabel(r"$\beta$")
-            axt.legend(loc="lower left", fontsize=5.5, frameon=False, handlelength=1.4)
+        if j == ncol - 1:
+            axt.legend(loc="upper right", fontsize=5.5, frameon=False, handlelength=1.4,
+                       ncol=2, columnspacing=0.8)
         axt.set_title(rf"$(q_M,q_f)=({c['q_mass']:g},{c['q_flux']:g})$, "
                       rf"$\xi_{{\rm rel}}={c['xi_rel']:g}$, $P/t_E={c['P_over_tE']:g}$",
                       fontsize=7)
@@ -1848,22 +1860,25 @@ def photocenter_figure():
             out2 = run(c, 2.0 * c["xi_rel"])
             axr.plot(tau, 0.25 * (out2["A"] - out2["A_ph"]), color="0.5", lw=0.8, ls="--",
                      label=r"$2\xi_{\rm rel}$, $\times 1/4$")
+            print(f"  2 xi_rel: u0_star1={out2['u0_star1']:.4f} max|A-A_ph|/4="
+                  f"{0.25 * np.max(np.abs(out2['A'] - out2['A_ph'])):.3g}")
             axr.legend(loc="upper right", fontsize=5.5, frameon=False)
         axr.axhline(0.0, color="0.7", lw=0.5)
         ax.set_xlim(-METRIC_WINDOW_TE, METRIC_WINDOW_TE)
-        ax.text(0.03, 0.96,
+        ax.text(0.97, 0.96,
                 rf"$\xi_{{\rm ph}}=|B-\eta|\,\xi_{{\rm rel}}={abs(B - eta) * c['xi_rel']:.3g}$"
                 + "\n" + rf"$\eta(1-\eta)={eta * (1 - eta):.3g}$"
                 + "\n" + rf"$D_{{\rm BSPL-PSPL}}={out['D']:.2g}$",
-                transform=ax.transAxes, va="top", ha="left", fontsize=6.5)
+                transform=ax.transAxes, va="top", ha="right", fontsize=6.5)
         ax.tick_params(labelbottom=False)
         axr.set_xlabel(r"$(t-t_0)/t_E$")
         if j == 0:
             ax.set_ylabel(r"$A$")
             axr.set_ylabel(r"$\Delta A$")
-            ax.legend(loc="center right", fontsize=5.5, frameon=False)
+            ax.legend(loc="upper left", fontsize=5.5, frameon=False, handlelength=1.8)
         print(f"case {j}: q_M={c['q_mass']:g} q_f={c['q_flux']:g} xi_rel={c['xi_rel']:g} "
-              f"P/tE={c['P_over_tE']:g} | max|A-A_ph|={np.max(np.abs(out['A'] - out['A_ph'])):.3g} "
+              f"P/tE={c['P_over_tE']:g} u0_star1={out['u0_star1']:.4f} "
+              f"min|u_ph|={out['uph_min']:.4f} | max|A-A_ph|={np.max(np.abs(out['A'] - out['A_ph'])):.3g} "
               f"max|A-A_PSPL|={np.max(np.abs(out['A'] - out['A_fit'])):.3g} D={out['D']:.3g}")
     png, pdf = OUTDIR / "photocenter_examples.png", OUTDIR / "photocenter_examples.pdf"
     fig.savefig(png, dpi=300)

@@ -1780,6 +1780,34 @@ PHOTOCENTER_CASES = (
 )
 
 
+def centroid_case(c, xi_rel, n_points=N_POINTS):
+    """
+    compute_case for a luminous pair with the light centroid at PHOTOCENTER_U0 from the
+    lens. pyLIMA's (t0, u0) belong to star 1, so u0 of star 1 is corrected iteratively.
+    Adds A_ph = A(|u_ph|), the centroid track and the corrected u0 of star 1.
+    """
+    from binary_source.analysis.intrinsic_fit_tools import pspl_magnification
+    th, ph, la = PHOTOCENTER_ORIENT
+    qf = c["q_flux"]
+    u0_star1 = PHOTOCENTER_U0
+    for _ in range(4):
+        case = {"P_days": c["P_over_tE"] * TE_TRUE, "u0_true": u0_star1, "theta": th,
+                "phi0": ph, "lambda_xi": la, "q_mass": c["q_mass"], "q_flux": qf,
+                "xi_rel": xi_rel}
+        out = compute_case(case, n_points=n_points)
+        xph = (out["source1_x"] + qf * out["source2_x"]) / (1.0 + qf)
+        yph = (out["source1_y"] + qf * out["source2_y"]) / (1.0 + qf)
+        uph_min = float(np.min(np.hypot(xph, yph)))
+        if abs(uph_min - PHOTOCENTER_U0) < 1.0e-4:
+            break
+        u0_star1 += PHOTOCENTER_U0 - uph_min
+    # point-lens magnification at |u_ph|: pspl_magnification with t0 = u0 = 0, tE = 1
+    out["A_ph"] = pspl_magnification(np.hypot(xph, yph), 0.0, 0.0, 1.0)
+    out["x_ph"], out["y_ph"] = xph, yph
+    out["u0_star1"], out["uph_min"] = u0_star1, uph_min
+    return out
+
+
 def photocenter_figure():
     """
     For each case: (top) source-plane trajectories of the two stars, of their light
@@ -1788,30 +1816,8 @@ def photocenter_figure():
     a dark companion with xi_E = |B - eta| xi_rel) and the best PSPL; (bottom)
     BSPL - single source on u_ph (the separation term) and BSPL - PSPL.
     """
-    from binary_source.analysis.intrinsic_fit_tools import pspl_magnification
-    th, ph, la = PHOTOCENTER_ORIENT
-
     def run(c, xi_rel):
-        # pyLIMA's (t0, u0) belong to star 1; u0 of star 1 is corrected so that the
-        # light centroid passes at PHOTOCENTER_U0 from the lens, whatever xi_rel.
-        qf = c["q_flux"]
-        u0_star1 = PHOTOCENTER_U0
-        for _ in range(4):
-            case = {"P_days": c["P_over_tE"] * TE_TRUE, "u0_true": u0_star1, "theta": th,
-                    "phi0": ph, "lambda_xi": la, "q_mass": c["q_mass"], "q_flux": qf,
-                    "xi_rel": xi_rel}
-            out = compute_case(case)
-            xph = (out["source1_x"] + qf * out["source2_x"]) / (1.0 + qf)
-            yph = (out["source1_y"] + qf * out["source2_y"]) / (1.0 + qf)
-            uph_min = float(np.min(np.hypot(xph, yph)))
-            if abs(uph_min - PHOTOCENTER_U0) < 1.0e-4:
-                break
-            u0_star1 += PHOTOCENTER_U0 - uph_min
-        # point-lens magnification at |u_ph|: pspl_magnification with t0 = u0 = 0, tE = 1
-        out["A_ph"] = pspl_magnification(np.hypot(xph, yph), 0.0, 0.0, 1.0)
-        out["x_ph"], out["y_ph"] = xph, yph
-        out["u0_star1"], out["uph_min"] = u0_star1, uph_min
-        return out
+        return centroid_case(c, xi_rel)
 
     ncol = len(PHOTOCENTER_CASES)
     fig = plt.figure(figsize=(7.1, 5.6))
@@ -1885,6 +1891,170 @@ def photocenter_figure():
     fig.savefig(pdf)
     plt.close(fig)
     print(f"saved {png} {pdf}")
+
+
+# Terms of the expansion about the light centroid (Section 5):
+#   A_BSPL = A(u_ph) + 1/2 eta (1 - eta) xi^T H xi + O(xi^3)
+# term 1 (centroid motion) is a PSPL if the orbit is frozen -> xallarap;
+# term 2 (separation) survives a frozen orbit and vanishes for a dark companion
+# -> static binary source.
+EXPANSION_PAIR = {"q_mass": 1.0, "q_flux": 0.5}        # B = 1/2, eta = 1/3
+EXPANSION_XI = 0.10                                     # xi_rel / u0 = 1/3
+EXPANSION_P_EXAMPLES = (1.0, 4.0, 30.0)                 # P/tE of the top row
+EXPANSION_P_SWEEP = (0.5, 1.0, 2.0, 4.0, 8.0, 15.0, 30.0, 60.0, 100.0)
+EXPANSION_XI_SWEEP = (0.01, 0.02, 0.05, 0.1, 0.2)       # at P/tE = EXPANSION_P_LONG
+EXPANSION_P_LONG = 30.0
+EXPANSION_N_SWEEP = 2000
+
+
+def point_lens_derivatives(u):
+    """A'(u) and A''(u) of the point-lens magnification A = (u^2+2)/(u sqrt(u^2+4))."""
+    u = np.asarray(u, dtype=float)
+    s2 = u**2 + 4.0
+    d1 = -8.0 / (u**2 * s2**1.5)
+    d2 = 8.0 * (5.0 * u**2 + 8.0) / (u**3 * s2**2.5)
+    return d1, d2
+
+
+def expansion_terms(out, q_mass, q_flux):
+    """
+    Term 1, A(u_ph), and term 2, 1/2 eta(1-eta) xi^T H xi with
+    xi^T H xi = xi^2 [A'' cos^2(alpha) + (A'/u) sin^2(alpha)], alpha = angle(xi, u_ph);
+    also A_cm = A(|u_cm|) on the straight barycentre track (an exact PSPL).
+    """
+    from binary_source.analysis.intrinsic_fit_tools import pspl_magnification
+    eta = q_flux / (1.0 + q_flux)
+    x1, y1, x2, y2 = (out["source1_x"], out["source1_y"], out["source2_x"], out["source2_y"])
+    xi_x, xi_y = x2 - x1, y2 - y1
+    xph, yph = out["x_ph"], out["y_ph"]
+    u = np.hypot(xph, yph)
+    xi2 = xi_x**2 + xi_y**2
+    cos2 = (xi_x * xph + xi_y * yph) ** 2 / (xi2 * u**2)
+    d1, d2 = point_lens_derivatives(u)
+    T2 = 0.5 * eta * (1.0 - eta) * xi2 * (d2 * cos2 + d1 / u * (1.0 - cos2))
+    xcm = (x1 + q_mass * x2) / (1.0 + q_mass)
+    ycm = (y1 + q_mass * y2) / (1.0 + q_mass)
+    A_cm = pspl_magnification(np.hypot(xcm, ycm), 0.0, 0.0, 1.0)
+    return out["A_ph"], T2, A_cm
+
+
+def expansion_decomposition(c, xi_rel, n_points=N_POINTS):
+    """
+    Residuals after the best PSPL (same trapezoid objective as D) of:
+      exact BSPL; term 1 alone, A(u_ph) (xallarap; = dark companion with
+      xi_E = |B - eta| xi_rel); term 2 alone on a PSPL, A_cm + T2 (static binary
+      source); terms 1 + 2, A(u_ph) + T2 (two-term reconstruction).
+    """
+    out = centroid_case(c, xi_rel, n_points=n_points)
+    A_ph, T2, A_cm = expansion_terms(out, c["q_mass"], c["q_flux"])
+    t = out["t"]
+    res = {"t": t, "out": out, "T2": T2,
+           "exact": (out["A"] - out["A_fit"], out["D"])}
+    for key, A in (("term1", A_ph), ("term2", A_cm + T2), ("term12", A_ph + T2)):
+        fit = fit_pspl(out["event"], A, t, T0_TRUE, PHOTOCENTER_U0, TE_TRUE,
+                       out["fs"], out["ftotal"])
+        res[key] = (A - fit["A_fit"], intrinsic_distance(t, A, fit["A_fit"]))
+    res["recon_err"] = float(np.max(np.abs(out["A"] - (A_ph + T2))))
+    return res
+
+
+EXPANSION_STYLE = {
+    "exact": dict(color="black", lw=1.1, ls="-", label="two luminous stars (exact)"),
+    "term12": dict(color="tab:orange", lw=1.0, ls="--", label="term 1 + term 2"),
+    "term1": dict(color="tab:blue", lw=1.0, ls="-", label="term 1: light centroid (xallarap)"),
+    "term2": dict(color="tab:green", lw=1.0, ls=":", label="term 2: separation (static pair)"),
+}
+
+
+def expansion_terms_figure():
+    c = dict(EXPANSION_PAIR)
+    B = c["q_mass"] / (1 + c["q_mass"])
+    eta = c["q_flux"] / (1 + c["q_flux"])
+    lines = [f"# pair q_M={c['q_mass']:g} q_f={c['q_flux']:g}: B={B:.3f} eta={eta:.3f} "
+             f"|B-eta|={abs(B - eta):.3f} eta(1-eta)={eta * (1 - eta):.3f}; "
+             f"centroid impact parameter {PHOTOCENTER_U0}",
+             "# block P/tE xi_rel D_exact D_term1 D_term2 D_term12 max|A-(term1+term2)|"]
+
+    def log(block, P, xi, r):
+        lines.append(f"{block} {P:g} {xi:g} {r['exact'][1]:.4g} {r['term1'][1]:.4g} "
+                     f"{r['term2'][1]:.4g} {r['term12'][1]:.4g} {r['recon_err']:.3g}")
+        print(lines[-1], flush=True)
+
+    fig = plt.figure(figsize=(7.1, 5.4))
+    outer = fig.add_gridspec(2, 1, height_ratios=[1.0, 1.15], hspace=0.38,
+                             left=0.09, right=0.985, bottom=0.09, top=0.93)
+    top = outer[0].subgridspec(1, len(EXPANSION_P_EXAMPLES), wspace=0.32)
+    bot = outer[1].subgridspec(1, 2, wspace=0.30)
+
+    # top row: residuals after the best PSPL, one orbital period per column
+    for j, P in enumerate(EXPANSION_P_EXAMPLES):
+        c["P_over_tE"] = P
+        r = expansion_decomposition(c, EXPANSION_XI)
+        log("example", P, EXPANSION_XI, r)
+        tau = (r["t"] - T0_TRUE) / TE_TRUE
+        ax = fig.add_subplot(top[j])
+        for key in ("exact", "term12", "term1", "term2"):
+            ax.plot(tau, r[key][0], **EXPANSION_STYLE[key])
+        ax.axhline(0.0, color="0.7", lw=0.5)
+        ax.set_xlim(-METRIC_WINDOW_TE, METRIC_WINDOW_TE)
+        ax.set_xlabel(r"$(t-t_0)/t_E$")
+        if j == 0:
+            ax.set_ylabel(r"$A - A_{\rm PSPL}$")
+        ax.set_title(rf"$P/t_E={P:g}$", fontsize=8)
+        ax.text(0.97, 0.04, rf"$D={r['exact'][1]:.2g}$", transform=ax.transAxes,
+                ha="right", va="bottom", fontsize=6.5)
+    h, l = ax.get_legend_handles_labels()
+    fig.legend(h, l, loc="upper center", ncol=4, fontsize=6, frameon=False,
+               bbox_to_anchor=(0.53, 1.0), handlelength=2.0, columnspacing=1.2)
+
+    # bottom left: D against P/tE (term 1 falls, term 2 gives the floor)
+    rows = []
+    for P in EXPANSION_P_SWEEP:
+        c["P_over_tE"] = P
+        r = expansion_decomposition(c, EXPANSION_XI, n_points=EXPANSION_N_SWEEP)
+        log("sweepP", P, EXPANSION_XI, r)
+        rows.append([r[k][1] for k in ("exact", "term1", "term2", "term12")])
+    rows = np.array(rows)
+    axp = fig.add_subplot(bot[0])
+    for k, key in enumerate(("exact", "term1", "term2", "term12")):
+        st = dict(EXPANSION_STYLE[key])
+        axp.plot(EXPANSION_P_SWEEP, rows[:, k], marker="o", ms=2.5, **st)
+    Pg = np.array(EXPANSION_P_SWEEP)
+    i_ref = list(EXPANSION_P_SWEEP).index(8.0)
+    axp.plot(Pg[i_ref:], rows[i_ref, 1] * (Pg[i_ref:] / Pg[i_ref]) ** -2, color="0.5",
+             lw=0.6, ls="-.")
+    axp.text(Pg[-2], rows[i_ref, 1] * (Pg[-2] / Pg[i_ref]) ** -2, r"$\propto (P/t_E)^{-2}$",
+             fontsize=6, color="0.4", ha="left", va="bottom")
+    axp.set_xscale("log"); axp.set_yscale("log")
+    axp.set_xlabel(r"$P/t_E$"); axp.set_ylabel(r"$D_{\rm BSPL-PSPL}$")
+    axp.set_title(rf"$\xi_{{\rm rel}}={EXPANSION_XI:g}$", fontsize=8)
+
+    # bottom right: D against xi_rel at long period (term 1 ~ xi, term 2 ~ xi^2)
+    c["P_over_tE"] = EXPANSION_P_LONG
+    rows = []
+    for xi in EXPANSION_XI_SWEEP:
+        r = expansion_decomposition(c, xi, n_points=EXPANSION_N_SWEEP)
+        log("sweepXi", EXPANSION_P_LONG, xi, r)
+        rows.append([r[k][1] for k in ("exact", "term1", "term2", "term12")])
+    rows = np.array(rows)
+    axx = fig.add_subplot(bot[1])
+    for k, key in enumerate(("exact", "term1", "term2", "term12")):
+        axx.plot(EXPANSION_XI_SWEEP, rows[:, k], marker="o", ms=2.5, **EXPANSION_STYLE[key])
+    xg = np.array(EXPANSION_XI_SWEEP)
+    for k, pw, lab in ((1, 1, r"$\propto\xi$"), (2, 2, r"$\propto\xi^2$")):
+        axx.plot(xg, rows[0, k] * (xg / xg[0]) ** pw, color="0.5", lw=0.6, ls="-.")
+        axx.text(xg[-1], rows[0, k] * (xg[-1] / xg[0]) ** pw, lab, fontsize=6,
+                 color="0.4", ha="right", va="bottom")
+    axx.set_xscale("log"); axx.set_yscale("log")
+    axx.set_xlabel(r"$\xi_{\rm rel}$")
+    axx.set_title(rf"$P/t_E={EXPANSION_P_LONG:g}$", fontsize=8)
+
+    png, pdf = OUTDIR / "expansion_terms.png", OUTDIR / "expansion_terms.pdf"
+    fig.savefig(png, dpi=300)
+    fig.savefig(pdf)
+    plt.close(fig)
+    (OUTDIR / "expansion_terms.txt").write_text("\n".join(lines) + "\n")
+    print(f"saved {png} {pdf} {OUTDIR / 'expansion_terms.txt'}")
 
 
 def contact_sheet(rows, per_page=24):
@@ -2059,12 +2229,18 @@ def main():
                     help="gallery figure of the chosen candidate IDs")
     ap.add_argument("--check-starts", type=int, nargs="+", default=None, metavar="ID",
                     help="PSPL fit from the truth vs a multistart grid, for gallery IDs")
+    ap.add_argument("--expansion-terms", action="store_true",
+                    help="terms of the expansion about the light centroid (Section 5)")
     ap.add_argument("--photocenter", action="store_true",
                     help="light-centroid examples for two luminous sources (Section 5)")
     ap.add_argument("--bias-examples", action="store_true",
                     help="physical systems with D < 1e-2 and a biased tE (Fig. 3 comments)")
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
+    if args.expansion_terms:
+        set_paper_style()
+        expansion_terms_figure()
+        return
     if args.photocenter:
         set_paper_style()
         photocenter_figure()

@@ -2111,13 +2111,16 @@ def expansion_cases_figure():
         half = 1.3 * float(np.max(np.abs(np.r_[out["source1_y"], out["source2_y"]] - ymid)))
         axt.set_xlim(-1.5, 1.5)
         axt.set_ylim(ymid - half, ymid + half)
-        i_a = int(np.argmin(np.abs(out["source1_x"] - 1.15)))
-        ya, yb2 = out["source1_y"][i_a], out["source2_y"][i_a]
-        xa = out["source1_x"][i_a]
-        axt.annotate("", xy=(xa, yb2), xytext=(xa, ya),
+        # the two stars at the same instant (t0 + 1.15 tE): the arrow is their full
+        # separation xi_rel, not only its beta component
+        i_a = int(np.argmin(np.abs(r["t"] - (T0_TRUE + 1.15 * TE_TRUE))))
+        xa, ya = out["source1_x"][i_a], out["source1_y"][i_a]
+        xb2, yb2 = out["source2_x"][i_a], out["source2_y"][i_a]
+        axt.plot([xa, xb2], [ya, yb2], "o", ms=2.5, color=C_VERMILION, zorder=21)
+        axt.annotate("", xy=(xb2, yb2), xytext=(xa, ya),
                      arrowprops=dict(arrowstyle="<->", color=C_VERMILION, lw=0.8,
                                      shrinkA=0, shrinkB=0), zorder=20)
-        axt.text(xa + 0.06, 0.5 * (ya + yb2), r"$\xi_{\rm rel}$", color=C_VERMILION,
+        axt.text(max(xa, xb2) + 0.06, 0.5 * (ya + yb2), r"$\xi_{\rm rel}$", color=C_VERMILION,
                  fontsize=7, ha="left", va="center", zorder=20,
                  path_effects=[pe.withStroke(linewidth=1.5, foreground="white")])
         axt.set_xlabel(r"$\tau$", labelpad=1)

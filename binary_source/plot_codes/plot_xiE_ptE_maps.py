@@ -283,12 +283,15 @@ def main():
     ap.add_argument("--terms-pairs", nargs="+", default=None, metavar="SUMMARY",
                     help="two-luminous summaries: draw the expansion-terms maps and exit")
     ap.add_argument("--terms-u0", type=float, default=0.3)
+    ap.add_argument("--terms-dthr", type=float, default=TERMS_D_THRESHOLD,
+                    help="D threshold of the regions (default: Roman D_det at u0 = 0.3)")
     args = ap.parse_args()
     apply_paper_style(usetex=not args.no_usetex)
     if args.terms_pairs:
         if not args.summary:
             raise SystemExit("--terms-pairs needs --summary (the dark-companion map)")
-        print("saved:", *terms_figure(args.summary, args.terms_pairs, args.terms_u0, args.out))
+        print("saved:", *terms_figure(args.summary, args.terms_pairs, args.terms_u0, args.out,
+                                       d_threshold=args.terms_dthr))
         return
 
     path = args.summary or find_summary()
@@ -345,6 +348,7 @@ TERMS_R_NORM = (1.0e-3, 2.0)
 TERMS_R_LEVEL = 0.5
 TERMS_FLOOR_LEVEL = 2.0
 TERMS_XI_OVER_U0_MAX = 0.3          # beyond this the expansion is not used
+TERMS_D_THRESHOLD = 6.0e-4          # Roman D_det: u0 = 0.3, F146 = 21, no blending, tE = 30
 
 
 def term1_from_dark(Ddark, xiE_grid, xi_eff):
@@ -370,16 +374,15 @@ def term1_from_dark(Ddark, xiE_grid, xi_eff):
     return out
 
 
-def terms_figure(dark_path, pair_paths, u0, outdir):
+def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOLD):
     """
-    One row per luminous pair, at the u0 of the grid closest to `u0`:
-    (left) R = median over orientations of D_term1 / D_pair, with the contour
-    R = TERMS_R_LEVEL and the pair's D contours; (right) D_pair / D_static, with
-    D_static the pair's own map at the largest P/tE (frozen orbit), and the contour
-    D_pair = TERMS_FLOOR_LEVEL x D_static. Dotted line: xi_rel = TERMS_XI_OVER_U0_MAX u0,
-    beyond which the expansion is not used.
+    One panel per luminous pair, at the u0 of the grid closest to `u0`, with three
+    regions of the median-D map: D < d_threshold (indistinguishable from a PSPL);
+    D >= d_threshold and R = median(D_term1 / D_pair) >= TERMS_R_LEVEL (the light
+    centroid, i.e. xallarap, explains most of D); D >= d_threshold and R <
+    TERMS_R_LEVEL (the separation of the two luminous stars dominates). Dotted line:
+    xi_rel = TERMS_XI_OVER_U0_MAX u0, beyond which the expansion is not used.
     """
-    from matplotlib.colors import LogNorm
     Sd = np.load(dark_path, allow_pickle=False)
     assert "xi_E" in Sd.files, f"{dark_path} is not a dark-companion summary"
     rows = []
@@ -408,56 +411,57 @@ def terms_figure(dark_path, pair_paths, u0, outdir):
               f"|B-eta|={abs(B - eta):.3f} eta(1-eta)={eta * (1 - eta):.3f} u0={Sp['u0'][k]:g} "
               f"| median R over map {np.nanmedian(R):.3g} | {path}")
 
+    from matplotlib.colors import ListedColormap, BoundaryNorm
+    from matplotlib.patches import Patch
+    colors = ("0.88", C_BLUE, C_VERMILION)
+    names = (r"indistinguishable from PSPL ($D<D_{\rm thr}$)",
+             r"light-centroid motion dominates (xallarap)",
+             r"star separation dominates (binary source)")
+    cmap, norm = ListedColormap(colors), BoundaryNorm([-0.5, 0.5, 1.5, 2.5], 3)
     n = len(rows)
-    fig = plt.figure(figsize=(fig_width(1.0), 0.85 + 2.45 * n))
-    height = 0.85 + 2.45 * n
-    gs = fig.add_gridspec(n, 2, left=0.085, right=0.985, bottom=0.45 / height,
-                          top=1.0 - 0.55 / height, wspace=0.08, hspace=0.10)
+    width = fig_width(1.0)
+    fig = plt.figure(figsize=(width, 0.95 + width / n))
+    gs = fig.add_gridspec(1, n, left=0.085, right=0.985, bottom=0.17, top=0.78, wspace=0.08)
     for r, (qm, qf, B, eta, u0k, xs, pte, R, F, Dmed) in enumerate(rows):
+        region = np.where(Dmed < d_threshold, 0, np.where(R >= TERMS_R_LEVEL, 1, 2))
+        region = np.where(np.isfinite(Dmed), region, np.nan)
+        frac = [np.mean(region[np.isfinite(region)] == k) for k in (1, 2)]
+        print(f"(q_M, q_f) = ({qm:g}, {qf:g}): cells above D_thr = {d_threshold:g}: "
+              f"xallarap {frac[0]:.2f}, binary source {frac[1]:.2f} of the map")
+        ax = fig.add_subplot(gs[0, r])
+        heatmap(ax, log_edges(xs), log_edges(pte), np.ma.masked_invalid(region).T,
+                cmap=cmap, norm=norm)
         X, Y = np.meshgrid(xs, pte, indexing="ij")
-        for c, (Z, norm, cmap, lev, ls) in enumerate((
-                (R, LogNorm(*TERMS_R_NORM), "cividis", TERMS_R_LEVEL, "-"),
-                (F, LogNorm(1.0, 30.0), "viridis", TERMS_FLOOR_LEVEL, "-"))):
-            ax = fig.add_subplot(gs[r, c])
-            pcm = heatmap(ax, log_edges(xs), log_edges(pte),
-                          np.ma.masked_invalid(np.where(Z > 0, Z, np.nan)).T,
-                          norm=norm, cmap=cmap)
-            with np.errstate(divide="ignore", invalid="ignore"):
-                ax.contour(X, Y, np.log10(Z), levels=[np.log10(lev)], colors="white",
-                           linewidths=LW_MAIN, linestyles=ls, zorder=10)
-            cs = draw_D_contours(ax, xs, pte, Dmed, label=False, color=C_VERMILION)
-            if c == 0:
-                label_contours_avoiding(ax, cs, box=(0.08, 0.62, 0.06, 0.70))
-            x_cut = TERMS_XI_OVER_U0_MAX * u0k
-            if x_cut < xs[-1]:
-                ax.axvline(x_cut, color="white", lw=LW_THIN, ls=(0, (1.5, 1.5)), zorder=11)
-                ax.text(x_cut * 1.12, 0.03, rf"$\xi_{{\rm rel}}={TERMS_XI_OVER_U0_MAX:g}\,u_0$",
-                        transform=ax.get_xaxis_transform(), rotation=90, ha="left",
-                        va="bottom", fontsize=FS_ANNOT - 2, color="white", zorder=30,
-                        path_effects=halo(1.2, "black"))
-            ax.set_xscale("log"); ax.set_yscale("log")
-            ax.set_xlim(log_edges(xs)[0], log_edges(xs)[-1])
-            ax.set_ylim(log_edges(pte)[0], log_edges(pte)[-1])
-            ax.tick_params(which="both", direction="in", top=True, right=True)
-            if c == 0:
-                ax.set_ylabel(r"$P/t_E$")
-                ax.text(0.97, 0.95,
-                        rf"$(q_M,q_f)=({qm:g},{qf:g})$" + "\n"
-                        + rf"$|B-\eta|={abs(B - eta):.2f}$, $\eta(1-\eta)={eta * (1 - eta):.2f}$",
-                        transform=ax.transAxes, ha="right", va="top", fontsize=FS_ANNOT - 1,
-                        color="white", zorder=30, path_effects=halo(1.5, "black"))
-            else:
-                ax.set_yticklabels([])
-            if r == n - 1:
-                ax.set_xlabel(r"$\xi_{\rm rel}$")
-            else:
-                ax.set_xticklabels([])
-            panel_label(ax, "abcdefgh"[2 * r + c], color="white")
-            if r == 0:
-                cax = ax.inset_axes([0.0, 1.04, 1.0, 0.045])
-                top_colorbar(fig, cax, pcm,
-                             (r"$D_{\rm term\,1}/D_{\rm BSPL-PSPL}$" if c == 0 else
-                              r"$D_{\rm BSPL-PSPL}/D_{\rm BSPL-PSPL}(P\to\infty)$"))
+        ax.contour(X, Y, np.log10(np.where(Dmed > 0, Dmed, np.nan)),
+                   levels=[np.log10(d_threshold)], colors="black", linewidths=LW_THIN,
+                   zorder=10)
+        x_cut = TERMS_XI_OVER_U0_MAX * u0k
+        if x_cut < xs[-1]:
+            ax.axvline(x_cut, color="black", lw=LW_THIN, ls=(0, (1.5, 1.5)), zorder=11)
+            ax.text(x_cut * 1.12, 0.97, rf"$\xi_{{\rm rel}}={TERMS_XI_OVER_U0_MAX:g}\,u_0$",
+                    transform=ax.get_xaxis_transform(), rotation=90, ha="left", va="top",
+                    fontsize=FS_ANNOT - 2, color="black", zorder=30,
+                    path_effects=halo(1.2, "white"))
+        ax.set_xscale("log"); ax.set_yscale("log")
+        ax.set_xlim(log_edges(xs)[0], log_edges(xs)[-1])
+        ax.set_ylim(log_edges(pte)[0], log_edges(pte)[-1])
+        ax.tick_params(which="both", direction="in", top=True, right=True)
+        ax.set_xlabel(r"$\xi_{\rm rel}$")
+        if r == 0:
+            ax.set_ylabel(r"$P/t_E$")
+        else:
+            ax.set_yticklabels([])
+        ax.text(0.04, 0.04,
+                rf"$(q_M,q_f)=({qm:g},{qf:g})$" + "\n"
+                + rf"$|B-\eta|={abs(B - eta):.2f}$, $\eta(1-\eta)={eta * (1 - eta):.2f}$",
+                transform=ax.transAxes, ha="left", va="bottom", fontsize=FS_ANNOT - 1.5,
+                zorder=30, path_effects=halo(1.5, "white"))
+        panel_label(ax, "abcdefgh"[r], color="black", x=0.04, y=0.96)
+    fig.legend([Patch(facecolor=c, edgecolor="0.5", lw=0.4) for c in colors], names,
+               loc="upper center", ncol=1, frameon=False, fontsize=FS_ANNOT - 1,
+               bbox_to_anchor=(0.53, 1.0), handlelength=1.4)
+    fig.text(0.985, 0.80, rf"$u_0={rows[0][4]:g}$, $D_{{\rm thr}}={d_threshold:.1e}$",
+             ha="right", va="bottom", fontsize=FS_ANNOT - 1.5)
     stem = os.path.join(outdir, f"D_terms_xirel_ptE_u0_{rows[0][4]:g}".replace(".", "p"))
     out = save_figure(fig, stem)
     plt.close(fig)

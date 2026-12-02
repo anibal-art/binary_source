@@ -2097,25 +2097,26 @@ def expansion_cases_figure():
         r = expansion_decomposition(c, EXPANSION_CASES_XI)
         out = r["out"]
         tau = (r["t"] - T0_TRUE) / TE_TRUE
-        # tracks
+        # tracks in (tau, beta): pyLIMA returns the sources as minus the lens track,
+        # source_x = -tau_i and source_y = -beta_i (alpha = 0), so both are negated
+        t1x, t1y = -out["source1_x"], -out["source1_y"]
+        t2x, t2y = -out["source2_x"], -out["source2_y"]
         axt = fig.add_subplot(gs[0, j])
-        axt.plot(out["source1_x"], out["source1_y"], color="0.25", lw=0.4 + 1.2 * (1 - eta),
-                 label="star 1")
-        axt.plot(out["source2_x"], out["source2_y"], color="0.6", lw=0.4 + 1.2 * eta,
-                 label="star 2")
-        xb = (out["source1_x"] + qm * out["source2_x"]) / (1 + qm)
-        yb = (out["source1_y"] + qm * out["source2_y"]) / (1 + qm)
+        axt.plot(t1x, t1y, color="0.25", lw=0.4 + 1.2 * (1 - eta), label="star 1")
+        axt.plot(t2x, t2y, color="0.6", lw=0.4 + 1.2 * eta, label="star 2")
+        xb = (t1x + qm * t2x) / (1 + qm)
+        yb = (t1y + qm * t2y) / (1 + qm)
         axt.plot(xb, yb, color="0.45", lw=0.7, ls=":", label="barycentre")
-        axt.plot(out["x_ph"], out["y_ph"], color=C_BLUE, lw=1.3, label="light centroid")
-        ymid = float(np.mean(out["y_ph"]))
-        half = 1.3 * float(np.max(np.abs(np.r_[out["source1_y"], out["source2_y"]] - ymid)))
+        axt.plot(-out["x_ph"], -out["y_ph"], color=C_BLUE, lw=1.3, label="light centroid")
+        ymid = float(np.mean(-out["y_ph"]))
+        half = 1.3 * float(np.max(np.abs(np.r_[t1y, t2y] - ymid)))
         axt.set_xlim(-1.5, 1.5)
         axt.set_ylim(ymid - half, ymid + half)
         # the two stars at the same instant (t0 + 1.15 tE): the arrow is their full
         # separation xi_rel, not only its beta component
         i_a = int(np.argmin(np.abs(r["t"] - (T0_TRUE + 1.15 * TE_TRUE))))
-        xa, ya = out["source1_x"][i_a], out["source1_y"][i_a]
-        xb2, yb2 = out["source2_x"][i_a], out["source2_y"][i_a]
+        xa, ya = t1x[i_a], t1y[i_a]
+        xb2, yb2 = t2x[i_a], t2y[i_a]
         axt.plot([xa, xb2], [ya, yb2], "o", ms=2.5, color=C_VERMILION, zorder=21)
         axt.annotate("", xy=(xb2, yb2), xytext=(xa, ya),
                      arrowprops=dict(arrowstyle="<->", color=C_VERMILION, lw=0.8,

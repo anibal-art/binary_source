@@ -280,8 +280,16 @@ def main():
                     help="also draw the u0=0.1 figure with a giant-donor family")
     ap.add_argument("--biases", action="store_true",
                     help="also draw the PSPL parameter-offset figure over orientations")
+    ap.add_argument("--terms-pairs", nargs="+", default=None, metavar="SUMMARY",
+                    help="two-luminous summaries: draw the expansion-terms maps and exit")
+    ap.add_argument("--terms-u0", type=float, default=0.3)
     args = ap.parse_args()
     apply_paper_style(usetex=not args.no_usetex)
+    if args.terms_pairs:
+        if not args.summary:
+            raise SystemExit("--terms-pairs needs --summary (the dark-companion map)")
+        print("saved:", *terms_figure(args.summary, args.terms_pairs, args.terms_u0, args.out))
+        return
 
     path = args.summary or find_summary()
     S = np.load(path, allow_pickle=False)
@@ -325,6 +333,129 @@ def main():
     if args.biases:
         outs += bias_figure(S, args.out)
     print("saved:", *outs)
+
+
+# Expansion of a luminous pair about its light centroid (Section 5):
+#   A = A(u_ph) + 1/2 eta(1-eta) xi^T H xi + O(xi^3).
+# Term 1 is the dark-companion curve with xi_E = |B - eta| xi_rel, so its map is the
+# dark map read at that amplitude, geometry by geometry (same seed, same 24 random
+# orientations). R = D_term1 / D_pair is the fraction of D explained by the motion
+# of the light centroid (xallarap); R << 1 means the separation term dominates.
+TERMS_R_NORM = (1.0e-3, 2.0)
+TERMS_R_LEVEL = 0.5
+TERMS_FLOOR_LEVEL = 2.0
+TERMS_XI_OVER_U0_MAX = 0.3          # beyond this the expansion is not used
+
+
+def term1_from_dark(Ddark, xiE_grid, xi_eff):
+    """
+    D of term 1 at amplitudes xi_eff, interpolated in log D - log xi_E along axis 1 of
+    Ddark (u0, xi_E, geometry, P/tE). Below the grid, D is continued as D ~ xi_E
+    (first order in the amplitude); above it, NaN.
+    """
+    lx = np.log10(xiE_grid)
+    out = np.full(Ddark.shape[:1] + (len(xi_eff),) + Ddark.shape[2:], np.nan)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        lD = np.log10(Ddark)
+    for j, x in enumerate(np.log10(xi_eff)):
+        if x > lx[-1]:
+            continue
+        if x < lx[0]:
+            out[:, j] = Ddark[:, 0] * 10.0 ** (x - lx[0])
+            continue
+        i = min(int(np.searchsorted(lx, x)) - 1, len(lx) - 2)
+        i = max(i, 0)
+        w = (x - lx[i]) / (lx[i + 1] - lx[i])
+        out[:, j] = 10.0 ** ((1.0 - w) * lD[:, i] + w * lD[:, i + 1])
+    return out
+
+
+def terms_figure(dark_path, pair_paths, u0, outdir):
+    """
+    One row per luminous pair, at the u0 of the grid closest to `u0`:
+    (left) R = median over orientations of D_term1 / D_pair, with the contour
+    R = TERMS_R_LEVEL and the pair's D contours; (right) D_pair / D_static, with
+    D_static the pair's own map at the largest P/tE (frozen orbit), and the contour
+    D_pair = TERMS_FLOOR_LEVEL x D_static. Hatched: xi_rel > TERMS_XI_OVER_U0_MAX u0.
+    """
+    from matplotlib.colors import LogNorm
+    Sd = np.load(dark_path, allow_pickle=False)
+    assert "xi_E" in Sd.files, f"{dark_path} is not a dark-companion summary"
+    rows = []
+    for path in pair_paths:
+        Sp = np.load(path, allow_pickle=False)
+        assert "xi_rel" in Sp.files, f"{path} is not a two-luminous-source summary"
+        for key in ("P_over_tE", "geometries", "u0"):
+            assert np.allclose(Sp[key], Sd[key]), f"{key} differs: {path} vs {dark_path}"
+        qm, qf = float(Sp["q_mass_used"]), float(Sp["q_flux_used"])
+        B, eta = qm / (1 + qm), qf / (1 + qf)
+        k = int(np.argmin(np.abs(np.log(Sp["u0"] / u0))))
+        xs, pte = Sp["xi_rel"], Sp["P_over_tE"]
+        Dp = Sp["D_all"][k:k + 1]                               # (1, xi, geo, P)
+        if abs(B - eta) > 1.0e-9:
+            D1 = term1_from_dark(Sd["D_all"][k:k + 1], Sd["xi_E"], abs(B - eta) * xs)
+        else:
+            D1 = np.zeros_like(Dp)                              # B = eta: no term 1
+        rnd = slice(1, None)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            R = np.nanmedian((D1 / Dp)[0, :, rnd], axis=1)       # (xi, P)
+            Dst = Dp[0, :, :, -1:]                               # frozen orbit
+            F = np.nanmedian((Dp[0] / Dst)[:, rnd], axis=1)
+        Dmed = np.nanmedian(Dp[0, :, rnd], axis=1)
+        rows.append((qm, qf, B, eta, float(Sp["u0"][k]), xs, pte, R, F, Dmed))
+        print(f"(q_M, q_f) = ({qm:g}, {qf:g}): B={B:.3f} eta={eta:.3f} "
+              f"|B-eta|={abs(B - eta):.3f} eta(1-eta)={eta * (1 - eta):.3f} u0={Sp['u0'][k]:g} "
+              f"| median R over map {np.nanmedian(R):.3g} | {path}")
+
+    n = len(rows)
+    fig = plt.figure(figsize=(fig_width(1.0), 0.6 + 2.45 * n))
+    gs = fig.add_gridspec(n, 2, left=0.085, right=0.985, bottom=0.07 / n ** 0.5,
+                          top=1.0 - 0.55 / (0.6 + 2.45 * n), wspace=0.08, hspace=0.12)
+    for r, (qm, qf, B, eta, u0k, xs, pte, R, F, Dmed) in enumerate(rows):
+        X, Y = np.meshgrid(xs, pte, indexing="ij")
+        for c, (Z, norm, cmap, lev, ls) in enumerate((
+                (R, LogNorm(*TERMS_R_NORM), "cividis", TERMS_R_LEVEL, "-"),
+                (F, LogNorm(1.0, 30.0), "viridis", TERMS_FLOOR_LEVEL, "-"))):
+            ax = fig.add_subplot(gs[r, c])
+            pcm = heatmap(ax, log_edges(xs), log_edges(pte),
+                          np.ma.masked_invalid(np.where(Z > 0, Z, np.nan)).T,
+                          norm=norm, cmap=cmap)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                ax.contour(X, Y, np.log10(Z), levels=[np.log10(lev)], colors="white",
+                           linewidths=LW_MAIN, linestyles=ls, zorder=10)
+            draw_D_contours(ax, xs, pte, Dmed, label=(c == 0), color=C_VERMILION)
+            x_cut = TERMS_XI_OVER_U0_MAX * u0k
+            if x_cut < xs[-1]:
+                ax.fill_betweenx([log_edges(pte)[0], log_edges(pte)[-1]], x_cut,
+                                 log_edges(xs)[-1], facecolor="none", edgecolor="0.85",
+                                 hatch="////", lw=0.0, zorder=11)
+            ax.set_xscale("log"); ax.set_yscale("log")
+            ax.set_xlim(log_edges(xs)[0], log_edges(xs)[-1])
+            ax.set_ylim(log_edges(pte)[0], log_edges(pte)[-1])
+            ax.tick_params(which="both", direction="in", top=True, right=True)
+            if c == 0:
+                ax.set_ylabel(r"$P/t_E$")
+                ax.text(0.97, 0.95,
+                        rf"$(q_M,q_f)=({qm:g},{qf:g})$" + "\n"
+                        + rf"$|B-\eta|={abs(B - eta):.2f}$, $\eta(1-\eta)={eta * (1 - eta):.2f}$",
+                        transform=ax.transAxes, ha="right", va="top", fontsize=FS_ANNOT - 1,
+                        color="white", zorder=30, path_effects=halo(1.5, "black"))
+            else:
+                ax.set_yticklabels([])
+            if r == n - 1:
+                ax.set_xlabel(r"$\xi_{\rm rel}$")
+            else:
+                ax.set_xticklabels([])
+            panel_label(ax, "abcdefgh"[2 * r + c], color="white")
+            if r == 0:
+                cax = ax.inset_axes([0.0, 1.04, 1.0, 0.045])
+                top_colorbar(fig, cax, pcm,
+                             (r"$D_{\rm term\,1}/D_{\rm BSPL-PSPL}$" if c == 0 else
+                              r"$D_{\rm BSPL-PSPL}/D_{\rm BSPL-PSPL}(P\to\infty)$"))
+    stem = os.path.join(outdir, f"D_terms_xirel_ptE_u0_{rows[0][4]:g}".replace(".", "p"))
+    out = save_figure(fig, stem)
+    plt.close(fig)
+    return out
 
 
 def single_panel(xi, pte, Dmed, u0, outdir, interacting=False):

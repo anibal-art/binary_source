@@ -1768,6 +1768,110 @@ def draw_lc(ax, axr, out, case, small=False):
             ha="left", fontsize=5 if small else 7.5)
 
 
+# Light centroid of an unresolved luminous pair (source plane), Section 5.
+# Columns: (q_M, q_f, xi_rel, P/tE). Column 2 also draws, scaled by 1/4, the
+# residual of the same system with 2 xi_rel (second order: residual x 4).
+PHOTOCENTER_U0 = 0.3
+PHOTOCENTER_ORIENT = (0.0, 0.5 * np.pi, 0.5 * np.pi)          # theta, phi0, lambda_xi
+PHOTOCENTER_CASES = (
+    {"q_mass": 0.5, "q_flux": 0.05, "xi_rel": 0.10, "P_over_tE": 1.0},   # centroid moves
+    {"q_mass": 1.0, "q_flux": 1.0, "xi_rel": 0.05, "P_over_tE": 30.0},   # q_f = q_M
+    {"q_mass": 1.0, "q_flux": 1.0, "xi_rel": 0.50, "P_over_tE": 30.0},   # xi_rel > u0
+)
+
+
+def photocenter_figure():
+    """
+    For each case: (top) source-plane trajectories of the two stars, of their light
+    centroid u_ph = (u1 + q_f u2)/(1 + q_f) and of the barycentre; (middle) the
+    BSPL magnification, the magnification of a single source on u_ph (equivalently,
+    a dark companion with xi_E = |B - eta| xi_rel) and the best PSPL; (bottom)
+    BSPL - single source on u_ph (the separation term) and BSPL - PSPL.
+    """
+    from binary_source.analysis.intrinsic_fit_tools import pspl_magnification
+    th, ph, la = PHOTOCENTER_ORIENT
+
+    def run(c, xi_rel):
+        case = {"P_days": c["P_over_tE"] * TE_TRUE, "u0_true": PHOTOCENTER_U0, "theta": th,
+                "phi0": ph, "lambda_xi": la, "q_mass": c["q_mass"], "q_flux": c["q_flux"],
+                "xi_rel": xi_rel}
+        out = compute_case(case)
+        qf = c["q_flux"]
+        xph = (out["source1_x"] + qf * out["source2_x"]) / (1.0 + qf)
+        yph = (out["source1_y"] + qf * out["source2_y"]) / (1.0 + qf)
+        # point-lens magnification at |u_ph|: pspl_magnification with t0 = u0 = 0, tE = 1
+        out["A_ph"] = pspl_magnification(np.hypot(xph, yph), 0.0, 0.0, 1.0)
+        out["x_ph"], out["y_ph"] = xph, yph
+        return out
+
+    ncol = len(PHOTOCENTER_CASES)
+    fig = plt.figure(figsize=(7.1, 6.4))
+    outer = fig.add_gridspec(2, ncol, height_ratios=[1.0, 1.6], hspace=0.22, wspace=0.30,
+                             left=0.08, right=0.985, bottom=0.07, top=0.97)
+    for j, c in enumerate(PHOTOCENTER_CASES):
+        out = run(c, c["xi_rel"])
+        B, eta = c["q_mass"] / (1 + c["q_mass"]), c["q_flux"] / (1 + c["q_flux"])
+        tau = (out["t"] - T0_TRUE) / TE_TRUE
+        # trajectories
+        axt = fig.add_subplot(outer[0, j])
+        w1, w2 = 1.0 / (1 + c["q_flux"]), c["q_flux"] / (1 + c["q_flux"])
+        axt.plot(out["source1_x"], out["source1_y"], color="0.2", lw=0.4 + 1.4 * w1,
+                 label="star 1")
+        axt.plot(out["source2_x"], out["source2_y"], color="0.55", lw=0.4 + 1.4 * w2,
+                 label="star 2")
+        xb = (out["source1_x"] + c["q_mass"] * out["source2_x"]) / (1 + c["q_mass"])
+        yb = (out["source1_y"] + c["q_mass"] * out["source2_y"]) / (1 + c["q_mass"])
+        axt.plot(xb, yb, color="0.55", lw=0.7, ls=":", label="barycentre")
+        axt.plot(out["x_ph"], out["y_ph"], color="tab:blue", lw=1.0, label="light centroid")
+        axt.plot(0, 0, marker="*", color="crimson", ms=6, ls="none")
+        axt.set_xlim(-1.2, 1.2)
+        axt.set_ylim(PHOTOCENTER_U0 - 0.75, PHOTOCENTER_U0 + 0.75)
+        axt.set_aspect("equal", adjustable="box")
+        axt.set_xlabel(r"$\tau$")
+        if j == 0:
+            axt.set_ylabel(r"$\beta$")
+            axt.legend(loc="lower left", fontsize=5.5, frameon=False, handlelength=1.4)
+        axt.set_title(rf"$(q_M,q_f)=({c['q_mass']:g},{c['q_flux']:g})$, "
+                      rf"$\xi_{{\rm rel}}={c['xi_rel']:g}$, $P/t_E={c['P_over_tE']:g}$",
+                      fontsize=7)
+        # light curves and residuals
+        inner = outer[1, j].subgridspec(2, 1, height_ratios=[2, 1], hspace=0.06)
+        ax = fig.add_subplot(inner[0])
+        axr = fig.add_subplot(inner[1], sharex=ax)
+        ax.plot(tau, out["A"], color="black", lw=1.1, label="two luminous stars")
+        ax.plot(tau, out["A_ph"], color="tab:blue", lw=1.0, ls="--",
+                label="one source on the light centroid")
+        ax.plot(tau, out["A_fit"], color="crimson", lw=0.9, ls=":", label="best PSPL")
+        axr.plot(tau, out["A"] - out["A_ph"], color="tab:blue", lw=0.9)
+        axr.plot(tau, out["A"] - out["A_fit"], color="crimson", lw=0.8, ls=":")
+        if j == 1:                                           # second order: x4 for 2 xi_rel
+            out2 = run(c, 2.0 * c["xi_rel"])
+            axr.plot(tau, 0.25 * (out2["A"] - out2["A_ph"]), color="0.5", lw=0.8, ls="--",
+                     label=r"$2\xi_{\rm rel}$, $\times 1/4$")
+            axr.legend(loc="upper right", fontsize=5.5, frameon=False)
+        axr.axhline(0.0, color="0.7", lw=0.5)
+        ax.set_xlim(-METRIC_WINDOW_TE, METRIC_WINDOW_TE)
+        ax.text(0.03, 0.96,
+                rf"$\xi_{{\rm ph}}=|B-\eta|\,\xi_{{\rm rel}}={abs(B - eta) * c['xi_rel']:.3g}$"
+                + "\n" + rf"$\eta(1-\eta)={eta * (1 - eta):.3g}$"
+                + "\n" + rf"$D_{{\rm BSPL-PSPL}}={out['D']:.2g}$",
+                transform=ax.transAxes, va="top", ha="left", fontsize=6.5)
+        ax.tick_params(labelbottom=False)
+        axr.set_xlabel(r"$(t-t_0)/t_E$")
+        if j == 0:
+            ax.set_ylabel(r"$A$")
+            axr.set_ylabel(r"$\Delta A$")
+            ax.legend(loc="center right", fontsize=5.5, frameon=False)
+        print(f"case {j}: q_M={c['q_mass']:g} q_f={c['q_flux']:g} xi_rel={c['xi_rel']:g} "
+              f"P/tE={c['P_over_tE']:g} | max|A-A_ph|={np.max(np.abs(out['A'] - out['A_ph'])):.3g} "
+              f"max|A-A_PSPL|={np.max(np.abs(out['A'] - out['A_fit'])):.3g} D={out['D']:.3g}")
+    png, pdf = OUTDIR / "photocenter_examples.png", OUTDIR / "photocenter_examples.pdf"
+    fig.savefig(png, dpi=300)
+    fig.savefig(pdf)
+    plt.close(fig)
+    print(f"saved {png} {pdf}")
+
+
 def contact_sheet(rows, per_page=24):
     """Thumbnails of up to 4 candidates per (shape, dark/luminous), with their IDs."""
     from matplotlib.backends.backend_pdf import PdfPages
@@ -1940,10 +2044,16 @@ def main():
                     help="gallery figure of the chosen candidate IDs")
     ap.add_argument("--check-starts", type=int, nargs="+", default=None, metavar="ID",
                     help="PSPL fit from the truth vs a multistart grid, for gallery IDs")
+    ap.add_argument("--photocenter", action="store_true",
+                    help="light-centroid examples for two luminous sources (Section 5)")
     ap.add_argument("--bias-examples", action="store_true",
                     help="physical systems with D < 1e-2 and a biased tE (Fig. 3 comments)")
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
+    if args.photocenter:
+        set_paper_style()
+        photocenter_figure()
+        return
     if args.bias_examples:
         set_paper_style()
         bias_examples()

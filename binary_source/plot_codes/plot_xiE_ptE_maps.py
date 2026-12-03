@@ -444,11 +444,11 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
         return tuple(f * np.array(to_rgb(c)) + (1.0 - f))
 
     colors = (C_BLUE, light(C_BLUE), C_VERMILION, light(C_VERMILION), "white")
-    names = (r"light-centroid term dominates (xallarap)",
-             r"$\quad$same, $D<D_{\rm thr}$",
+    names = (r"centroid term dominates (xallarap)",
+             r"same, $D<D_{\rm thr}$",
              r"separation term dominates (binary source)",
-             r"$\quad$same, $D<D_{\rm thr}$",
-             rf"expansion not valid (estimated error $>{eps:g}$)")
+             r"same, $D<D_{\rm thr}$",
+             rf"expansion not valid (error $>{eps:g}$)")
     cmap, norm = ListedColormap(colors), BoundaryNorm(np.arange(-0.5, 5.0, 1.0), 5)
     n = len(rows)
     width = fig_width(1.0)
@@ -474,9 +474,9 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                 cmap=cmap, norm=norm)
         X, Y = np.meshgrid(xs, pte, indexing="ij")
         with np.errstate(divide="ignore", invalid="ignore"):
-            ax.contour(X, Y, np.log10(np.where(Dmed > 0, Dmed, np.nan)),
-                       levels=[np.log10(d_threshold)], colors="black", linewidths=LW_MAIN,
-                       linestyles="--", zorder=10)
+            Dv = np.where((Dmed > 0) & (xs[:, None] <= x_cut), Dmed, np.nan)
+            ax.contour(X, Y, np.log10(Dv), levels=[np.log10(d_threshold)], colors="black",
+                       linewidths=LW_MAIN, linestyles="--", zorder=10)
         if x_cut < xs[-1]:
             ax.axvline(x_cut, color="black", lw=LW_THIN, zorder=11)
         ax.set_xscale("log"); ax.set_yscale("log")
@@ -488,10 +488,11 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
             ax.set_ylabel(r"$P/t_E$")
         else:
             ax.set_yticklabels([])
-        ax.text(0.04, 0.04,
+        ax.text(0.97, 0.04,
                 rf"$(q_M,q_f)=({qm:g},{qf:g})$" + "\n"
-                + rf"$|B-\eta|={abs(B - eta):.2f}$, $\eta(1-\eta)={eta * (1 - eta):.2f}$",
-                transform=ax.transAxes, ha="left", va="bottom", fontsize=FS_ANNOT - 1.5,
+                + rf"$|B-\eta|={abs(B - eta):.2f}$" + "\n"
+                + rf"$\eta(1-\eta)={eta * (1 - eta):.2f}$",
+                transform=ax.transAxes, ha="right", va="bottom", fontsize=FS_ANNOT - 1.5,
                 zorder=30, path_effects=halo(1.5, "white"))
         panel_label(ax, "abcdefgh"[r], color="black", x=0.04, y=0.96)
         if marks_q is not None and np.allclose((qm, qf), marks_q):
@@ -504,8 +505,8 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
     handles.append(Line2D([], [], color="black", lw=LW_MAIN, ls="--"))
     names = names + (r"$D=D_{\rm thr}$",)
     fig.legend(handles, names,
-               loc="upper center", ncol=3, frameon=False, fontsize=FS_ANNOT - 1,
-               bbox_to_anchor=(0.53, 1.0), handlelength=1.4)
+               loc="upper center", ncol=3, frameon=False, fontsize=FS_ANNOT - 2,
+               bbox_to_anchor=(0.53, 1.0), handlelength=1.2, columnspacing=1.0)
     m, e = f"{d_threshold:.1e}".split("e")
     fig.text(0.985, 1.0 - 0.60 / height,
              rf"$u_0={rows[0][4]:g}$, $D_{{\rm thr}}={float(m):g}\times10^{{{int(e)}}}$",

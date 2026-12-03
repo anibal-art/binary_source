@@ -355,8 +355,10 @@ def main():
 # orientations). R = D_term1 / D_pair is the fraction of D explained by the motion
 # of the light centroid (xallarap); R << 1 means the separation term dominates.
 TERMS_R_NORM = (1.0e-3, 2.0)
-TERMS_R_LEVEL = 0.5
-TERMS_FLOOR_LEVEL = 2.0
+# Both boundaries mark equal contributions: if the two residuals add in quadrature,
+# D^2 ~ D_1^2 + D_2^2, then D_1 = D_2 means D_term1 / D = 1/sqrt(2) and D / D_static = sqrt(2).
+TERMS_R_LEVEL = 1.0 / np.sqrt(2.0)
+TERMS_FLOOR_LEVEL = np.sqrt(2.0)
 # Validity of the expansion about the light centroid. The first neglected term is
 #   R3 = 1/6 eta(1-eta)(1-2 eta) xi^3 d^3A/ds^3,  and near the peak (A ~ 1/u)
 #   |R3| / |T2| ~ |1 - 2 eta| xi_rel / u0.
@@ -509,9 +511,9 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                Patch(facecolor=C_VERMILION, edgecolor="0.5", lw=0.4),
                Line2D([], [], color="black", lw=LW_MAIN, ls="--"),
                Line2D([], [], color="black", lw=LW_THIN)]
-    labels = [rf"orbital motion dominates ($D>{TERMS_FLOOR_LEVEL:g}\,D_{{\rm static}}$)",
-              rf"static binary dominates ($D\leq{TERMS_FLOOR_LEVEL:g}\,D_{{\rm static}}$)",
-              r"expansion: light-centroid term gives half of $D$",
+    labels = [r"orbital motion dominates ($D>\sqrt{2}\,D_{\rm static}$)",
+              r"static binary dominates ($D\leq\sqrt{2}\,D_{\rm static}$)",
+              r"expansion: equal light-centroid and separation terms",
               rf"limit of the expansion (estimated error $={eps:g}$)"]
     if shade:
         handles += [Patch(facecolor=light(C_BLUE), edgecolor="0.5", lw=0.4),

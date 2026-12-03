@@ -287,6 +287,8 @@ def main():
                     help="numbered marks (xi_rel:P/tE) on the panel of --terms-marks-q")
     ap.add_argument("--terms-marks-q", type=float, nargs=2, default=None,
                     metavar=("QM", "QF"))
+    ap.add_argument("--crossover-compare", nargs="+", default=None, metavar="SUMMARY",
+                    help="P*(xi_rel) for several summaries of one pair (first = reference)")
     ap.add_argument("--terms-expansion", action="store_true",
                     help="overlay the expansion boundary and its validity limit")
     ap.add_argument("--terms-eps", type=float, default=TERMS_EPS,
@@ -295,6 +297,9 @@ def main():
                     help="lighter shade for D below this value; 0 = none "
                          f"(Roman D_det at u0 = 0.3: {TERMS_D_THRESHOLD:g})")
     args = ap.parse_args()
+    if args.crossover_compare:
+        crossover_compare(args.crossover_compare, u0=args.terms_u0)
+        return
     apply_paper_style(usetex=not args.no_usetex)
     if args.terms_pairs:
         if not args.summary:
@@ -403,6 +408,28 @@ def crossover_period(pte, Dmed, k=TERMS_ASYM_K, pmin=TERMS_ASYM_PMIN):
         slope[i] = n
         pstar[i] = 10.0 ** ((np.log10(dst) - a) / n)
     return pstar, slope
+
+
+def crossover_compare(paths, u0=0.3):
+    """P*(xi_rel) for several summaries of the same pair and grid; ratios to the first."""
+    ref = None
+    for path in paths:
+        S = np.load(path, allow_pickle=False)
+        k = int(np.argmin(np.abs(np.log(S["u0"] / u0))))
+        xs = S["xi_rel"] if "xi_rel" in S.files else S["xi_E"]
+        Dmed = np.nanmedian(S["D_all"][k][:, 1:], axis=1)
+        pstar, slope = crossover_period(S["P_over_tE"], Dmed)
+        if ref is None:
+            ref = (xs, pstar)
+            print("xi_rel :", " ".join(f"{x:8.3g}" for x in xs))
+        assert np.allclose(xs, ref[0]), f"xi grid differs: {path}"
+        print(f"P*/tE  :", " ".join(f"{p:8.3g}" for p in pstar), f"| n median "
+              f"{np.nanmedian(slope):.2f} | {path}")
+        if ref[1] is not pstar:
+            r = pstar / ref[1]
+            print(f"ratio  :", " ".join(f"{v:8.3f}" for v in r),
+                  f"| median {np.nanmedian(r):.3f}, range [{np.nanmin(r):.3f}, "
+                  f"{np.nanmax(r):.3f}]")
 
 
 def crossover_diagnostic(rows, outdir, xi_show=(0.003, 0.01, 0.03, 0.1)):

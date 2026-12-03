@@ -151,6 +151,7 @@ def intrinsic_magnification_objective(
     fit_params,
     t,
     A_truth,
+    weight=None,
 ):
     """
     Intrinsic BSPL--PSPL objective.
@@ -189,6 +190,9 @@ def intrinsic_magnification_objective(
         np.isfinite(residual)
     ):
         return 1e100
+
+    if weight is not None:          # w = A_truth**(-p); p = 0 is the default D
+        residual = residual * np.sqrt(weight)
 
     return float(
         _trapezoid(
@@ -439,6 +443,7 @@ def compute_D_metric(
     t,
     A_truth,
     A_fit,
+    weight=None,
 ):
     """
     Compute the dimensionless metric
@@ -532,6 +537,8 @@ def compute_D_metric(
     t_valid = t[valid]
     A_truth_valid = A_truth[valid]
     A_fit_valid = A_fit[valid]
+    w_valid = (np.ones_like(t_valid) if weight is None
+               else np.asarray(weight, dtype=float)[valid])
 
     # --------------------------------------------------------
     # Ordenar temporalmente por seguridad
@@ -550,6 +557,8 @@ def compute_D_metric(
     A_fit_valid = (
         A_fit_valid[order]
     )
+
+    w_valid = w_valid[order]
 
     # --------------------------------------------------------
     # Residual irreducible BSPL - PSPL
@@ -574,12 +583,12 @@ def compute_D_metric(
     # --------------------------------------------------------
 
     numerator = _trapezoid(
-        delta_A**2,
+        w_valid * delta_A**2,
         x=t_valid,
     )
 
     denominator = _trapezoid(
-        signal_A**2,
+        w_valid * signal_A**2,
         x=t_valid,
     )
 
@@ -663,6 +672,10 @@ def run_grid_and_save_npz_kepler(
     set_flux_from_truth_photometry: bool = True,
 
     rms_on_magnification: bool = True,
+
+    # weight A_truth**(-weight_power) in the PSPL objective and in D
+    # (0: uniform, the default D; 1: photon noise; 2: constant magnitude errors)
+    weight_power: float = 0.0,
 ):
 
     """
@@ -1051,12 +1064,16 @@ def run_grid_and_save_npz_kepler(
                 dtype=float,
             )
 
+            weight = (None if weight_power == 0.0
+                      else np.asarray(A_truth, dtype=float) ** (-weight_power))
+
             res = so.minimize(
                 intrinsic_magnification_objective,
                 x0=x0,
                 args=(
                     t,
                     A_truth,
+                    weight,
                 ),
                 method="Nelder-Mead",
                 options=dict(
@@ -1243,6 +1260,7 @@ def run_grid_and_save_npz_kepler(
                 t=t,
                 A_truth=A_truth,
                 A_fit=A_fit,
+                weight=weight,
             )
 
             # =================================================
@@ -1389,6 +1407,8 @@ def run_grid_and_save_npz_kepler(
         # ================================================
 
         fit_objective=np.array(FIT_OBJECTIVE),
+
+        weight_power=np.float64(weight_power),
 
         code_commit=np.array(CODE_COMMIT),
 

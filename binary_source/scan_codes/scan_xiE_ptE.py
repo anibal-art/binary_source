@@ -102,15 +102,15 @@ def geometries(n_random, seed=GEOMETRY_SEED):
     return np.vstack([ref, np.c_[theta, phi, inc]])
 
 
-def time_grid():
-    return np.linspace(T0 - WINDOW_TE * TE, T0 + WINDOW_TE * TE, FINAL_N_TIME)
+def time_grid(window_te=WINDOW_TE):
+    return np.linspace(T0 - window_te * TE, T0 + window_te * TE, FINAL_N_TIME)
 
 
 def outfile_for(directory, i_u0, i_xi, i_geo):
     return Path(directory) / f"u0_{i_u0:02d}" / f"xi_{i_xi:03d}_geo_{i_geo:03d}.npz"
 
 
-def valid_npz(path, expected_P):
+def valid_npz(path, expected_P, weight_power=0.0):
     path = Path(path)
     if not path.exists():
         return False
@@ -119,21 +119,24 @@ def valid_npz(path, expected_P):
             return (np.allclose(d["P_grid"], expected_P, rtol=1e-12, atol=0.0)
                     and str(d["code_commit"].item()) == CODE_COMMIT
                     and not bool(d["code_dirty"].item())
-                    and str(d["fit_objective"].item()) == FIT_OBJECTIVE)
+                    and str(d["fit_objective"].item()) == FIT_OBJECTIVE
+                    and (float(d["weight_power"]) == weight_power
+                         if "weight_power" in d.files else weight_power == 0.0))
     except Exception:
         return False
 
 
 def worker(task):
-    i_u0, u0, i_xi, xi, i_geo, (theta, phi, inc), pte, (q_m, q_f), directory = task
+    i_u0, u0, i_xi, xi, i_geo, (theta, phi, inc), pte, (q_m, q_f), directory, *opt = task
+    window_te, weight_power = opt if opt else (WINDOW_TE, 0.0)
     out = outfile_for(directory, i_u0, i_xi, i_geo)
     P_grid = np.asarray(pte) * TE
-    if valid_npz(out, P_grid):
+    if valid_npz(out, P_grid, weight_power):
         return "skip"
     out.parent.mkdir(parents=True, exist_ok=True)
     run_grid_and_save_npz_kepler(
         out_npz_path=str(out),
-        t=time_grid(),
+        t=time_grid(window_te),
         t0_true=T0,
         u0_true=float(u0),
         tE_true=TE,
@@ -152,13 +155,15 @@ def worker(task):
         set_flux_from_truth_photometry=True,
         rms_on_magnification=True,
         store_curves=False,
+        weight_power=float(weight_power),
     )
     return "done"
 
 
-def build_tasks(u0_values, xi_grid, pte_grid, geo, directory, q_pair=(Q_M, 0.0)):
+def build_tasks(u0_values, xi_grid, pte_grid, geo, directory, q_pair=(Q_M, 0.0),
+                window_te=WINDOW_TE, weight_power=0.0):
     return [(i_u0, float(u0), i_xi, float(xi), i_g, tuple(g), pte_grid, tuple(q_pair),
-             str(directory))
+             str(directory), float(window_te), float(weight_power))
             for i_u0, u0 in enumerate(u0_values)
             for i_xi, xi in enumerate(xi_grid)
             for i_g, g in enumerate(geo)]
@@ -246,6 +251,15 @@ def main():
     ap.add_argument("--qf", type=float, default=0.0,
                     help="two luminous sources: flux ratio F2/F1; with qf > 0 the xi "
                          "grid is the relative amplitude xi_rel")
+    ap.add_argument("--window-te", type=float, default=WINDOW_TE,
+                    help="half width of the time window in tE (robustness test)")
+    ap.add_argument("--weight-power", type=float, default=0.0,
+                    help="weight A**(-p) in the PSPL objective and in D: 0 uniform "
+                         "(default D), 1 photon noise, 2 constant magnitude errors")
+    ap.add_argument("--xi-step", type=int, default=1,
+                    help="keep every k-th xi node (robustness test on a subset)")
+    ap.add_argument("--n-geo", type=int, default=N_GEOMETRIES,
+                    help="number of random orientations (same seed: the first n)")
     args = ap.parse_args()
     if (args.qM is None) != (args.qf == 0.0):
         ap.error("--qM and --qf > 0 must be given together")
@@ -270,6 +284,14 @@ def main():
             tag += f"_refine{k}"
         if q_pair[1] > 0.0:
             tag += f"_qM{q_pair[0]:g}_qf{q_pair[1]:g}".replace(".", "p")
+        if args.xi_step > 1:
+            xis = xis[::args.xi_step]
+            tag += f"_xs{args.xi_step}"
+        if args.n_geo != N_GEOMETRIES:
+            geo = geo[:args.n_geo + 1]
+            tag += f"_g{args.n_geo}"
+        if args.window_te != WINDOW_TE or args.weight_power != 0.0:
+            tag += f"_w{args.window_te:g}_p{args.weight_power:g}".replace(".", "p")
         directory = final_output_dir(f"{OUTPUT_NAME}_u0_{tag}")
     else:
         u0s, xis, ptes, geo = U0_VALUES, XI_E_GRID, PTE_GRID, geometries(N_GEOMETRIES)
@@ -282,7 +304,8 @@ def main():
         summarize(u0s, xis, ptes, geo, directory, q_pair)
         return
 
-    tasks = build_tasks(u0s, xis, ptes, geo, directory, q_pair)
+    tasks = build_tasks(u0s, xis, ptes, geo, directory, q_pair,
+                        window_te=args.window_te, weight_power=args.weight_power)
     print(f"output   : {directory}")
     xi_name = ("xi_E" if q_pair[1] == 0.0
                else f"xi_rel (q_M={q_pair[0]:g}, q_f={q_pair[1]:g})")

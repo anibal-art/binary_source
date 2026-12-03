@@ -461,8 +461,6 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
         # 0: orbital motion dominates (D_pair > 2 D_static); 2: static binary dominates;
         # +1: D < d_threshold (only if a threshold is given)
         region = np.where(F > TERMS_FLOOR_LEVEL, 0, 2)
-        if shade:
-            region = region + (Dmed < d_threshold).astype(int)
         region = np.where(np.isfinite(F) & np.isfinite(Dmed), region, np.nan)
         ok = np.isfinite(region)
         frac_orb = np.mean(region[ok] <= 1)
@@ -482,8 +480,8 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                        linewidths=LW_MAIN, linestyles="--", zorder=10)
             if shade:
                 ax.contour(X, Y, np.log10(np.where(Dmed > 0, Dmed, np.nan)),
-                           levels=[np.log10(d_threshold)], colors="black",
-                           linewidths=LW_THIN, linestyles=":", zorder=10)
+                           levels=[np.log10(d_threshold)], colors="white",
+                           linewidths=LW_MAIN, linestyles=":", zorder=10)
         if x_cut < xs[-1]:
             ax.axvline(x_cut, color="black", lw=LW_THIN, zorder=11)
         ax.set_xscale("log"); ax.set_yscale("log")
@@ -516,11 +514,8 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
               r"expansion: equal light-centroid and separation terms",
               rf"limit of the expansion (estimated error $={eps:g}$)"]
     if shade:
-        handles += [Patch(facecolor=light(C_BLUE), edgecolor="0.5", lw=0.4),
-                    Patch(facecolor=light(C_VERMILION), edgecolor="0.5", lw=0.4),
-                    Line2D([], [], color="black", lw=LW_THIN, ls=":")]
-        labels += [r"orbital, $D<D_{\rm thr}$", r"static, $D<D_{\rm thr}$",
-                   r"$D=D_{\rm thr}$"]
+        handles += [Line2D([], [], color="0.4", lw=LW_MAIN, ls=":")]
+        labels += [r"$D=D_{\rm thr}$ (Roman detection threshold)"]
     fig.legend(handles, labels,
                loc="upper center", ncol=2, frameon=False, fontsize=FS_ANNOT - 2,
                bbox_to_anchor=(0.53, 1.0), handlelength=1.6, columnspacing=1.5)

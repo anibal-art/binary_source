@@ -287,6 +287,8 @@ def main():
                     help="numbered marks (xi_rel:P/tE) on the panel of --terms-marks-q")
     ap.add_argument("--terms-marks-q", type=float, nargs=2, default=None,
                     metavar=("QM", "QF"))
+    ap.add_argument("--terms-eps", type=float, default=TERMS_EPS,
+                    help="tolerance on |R3/T2| ~ |1-2 eta| xi_rel/u0 for the validity region")
     ap.add_argument("--terms-dthr", type=float, default=TERMS_D_THRESHOLD,
                     help="D threshold of the regions (default: Roman D_det at u0 = 0.3)")
     args = ap.parse_args()
@@ -296,7 +298,8 @@ def main():
             raise SystemExit("--terms-pairs needs --summary (the dark-companion map)")
         marks = [tuple(float(v) for v in m.split(":")) for m in args.terms_marks]
         print("saved:", *terms_figure(args.summary, args.terms_pairs, args.terms_u0, args.out,
-                                       d_threshold=args.terms_dthr, marks=marks,
+                                       d_threshold=args.terms_dthr, eps=args.terms_eps,
+                                       marks=marks,
                                        marks_q=args.terms_marks_q))
         return
 
@@ -353,7 +356,20 @@ def main():
 TERMS_R_NORM = (1.0e-3, 2.0)
 TERMS_R_LEVEL = 0.5
 TERMS_FLOOR_LEVEL = 2.0
-TERMS_XI_OVER_U0_MAX = 0.3          # beyond this the expansion is not used
+# Validity of the expansion about the light centroid. The first neglected term is
+#   R3 = 1/6 eta(1-eta)(1-2 eta) xi^3 d^3A/ds^3,  and near the peak (A ~ 1/u)
+#   |R3| / |T2| ~ |1 - 2 eta| xi_rel / u0.
+# The expansion is used where this is <= TERMS_EPS; for eta = 1/2 the third order
+# vanishes and the estimate becomes (xi_rel/u0)^2 <= TERMS_EPS. The series converges
+# only for (1 - eta) xi_rel < u0 (the farther star closer to the centroid than the lens).
+TERMS_EPS = 0.2
+
+
+def expansion_xi_max(u0, eta, eps=TERMS_EPS):
+    """Largest xi_rel at which the estimated |R3/T2| (or |R4/T2| at eta = 1/2) is <= eps."""
+    a = abs(1.0 - 2.0 * eta)
+    x = eps * u0 / a if a > 1.0e-3 else np.sqrt(eps) * u0
+    return min(x, u0 / (1.0 - eta))
 TERMS_D_THRESHOLD = 6.0e-4          # Roman D_det: u0 = 0.3, F146 = 21, no blending, tE = 30
 
 
@@ -381,14 +397,16 @@ def term1_from_dark(Ddark, xiE_grid, xi_eff):
 
 
 def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOLD,
+                 eps=TERMS_EPS,
                  marks=(), marks_q=None):
     """
     One panel per luminous pair, at the u0 of the grid closest to `u0`, with three
     regions of the median-D map: D < d_threshold (indistinguishable from a PSPL);
     D >= d_threshold and R = median(D_term1 / D_pair) >= TERMS_R_LEVEL (the light
     centroid, i.e. xallarap, explains most of D); D >= d_threshold and R <
-    TERMS_R_LEVEL (the separation of the two luminous stars dominates). Dotted line:
-    xi_rel = TERMS_XI_OVER_U0_MAX u0, beyond which the expansion is not used.
+    TERMS_R_LEVEL (the separation of the two luminous stars dominates); D >= d_threshold
+    and xi_rel above expansion_xi_max(u0, eta, eps) (expansion not valid: the
+    estimated third-order remainder exceeds eps times the separation term).
     """
     Sd = np.load(dark_path, allow_pickle=False)
     assert "xi_E" in Sd.files, f"{dark_path} is not a dark-companion summary"
@@ -420,11 +438,12 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
 
     from matplotlib.colors import ListedColormap, BoundaryNorm
     from matplotlib.patches import Patch
-    colors = ("0.88", C_BLUE, C_VERMILION)
+    colors = ("0.88", C_BLUE, C_VERMILION, "white")
     names = (r"indistinguishable from PSPL ($D<D_{\rm thr}$)",
              r"light-centroid motion dominates (xallarap)",
-             r"star separation dominates (binary source)")
-    cmap, norm = ListedColormap(colors), BoundaryNorm([-0.5, 0.5, 1.5, 2.5], 3)
+             r"star separation dominates (binary source)",
+             rf"expansion not valid (estimated error $>{eps:g}$)")
+    cmap, norm = ListedColormap(colors), BoundaryNorm([-0.5, 0.5, 1.5, 2.5, 3.5], 4)
     n = len(rows)
     width = fig_width(1.0)
     height = 0.80 + width / n
@@ -432,11 +451,15 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
     gs = fig.add_gridspec(1, n, left=0.085, right=0.985, bottom=0.42 / height,
                           top=1.0 - 0.62 / height, wspace=0.08)
     for r, (qm, qf, B, eta, u0k, xs, pte, R, F, Dmed) in enumerate(rows):
+        x_cut = expansion_xi_max(u0k, eta, eps)
         region = np.where(Dmed < d_threshold, 0, np.where(R >= TERMS_R_LEVEL, 1, 2))
+        region = np.where((region > 0) & (xs[:, None] > x_cut), 3, region)
         region = np.where(np.isfinite(Dmed), region, np.nan)
-        frac = [np.mean(region[np.isfinite(region)] == k) for k in (1, 2)]
-        print(f"(q_M, q_f) = ({qm:g}, {qf:g}): cells above D_thr = {d_threshold:g}: "
-              f"xallarap {frac[0]:.2f}, binary source {frac[1]:.2f} of the map")
+        frac = [np.mean(region[np.isfinite(region)] == k) for k in (1, 2, 3)]
+        print(f"(q_M, q_f) = ({qm:g}, {qf:g}): |1-2eta|={abs(1 - 2 * eta):.3f}, "
+              f"xi_rel limit = {x_cut:.3g} (eps = {eps:g}, u0 = {u0k:g}); cells above "
+              f"D_thr = {d_threshold:g}: xallarap {frac[0]:.2f}, binary source {frac[1]:.2f}, "
+              f"not valid {frac[2]:.2f}")
         ax = fig.add_subplot(gs[0, r])
         heatmap(ax, log_edges(xs), log_edges(pte), np.ma.masked_invalid(region).T,
                 cmap=cmap, norm=norm)
@@ -444,13 +467,8 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
         ax.contour(X, Y, np.log10(np.where(Dmed > 0, Dmed, np.nan)),
                    levels=[np.log10(d_threshold)], colors="black", linewidths=LW_THIN,
                    zorder=10)
-        x_cut = TERMS_XI_OVER_U0_MAX * u0k
         if x_cut < xs[-1]:
-            ax.axvline(x_cut, color="black", lw=LW_THIN, ls=(0, (1.5, 1.5)), zorder=11)
-            ax.text(x_cut * 1.12, 0.97, rf"$\xi_{{\rm rel}}={TERMS_XI_OVER_U0_MAX:g}\,u_0$",
-                    transform=ax.get_xaxis_transform(), rotation=90, ha="left", va="top",
-                    fontsize=FS_ANNOT - 2, color="black", zorder=30,
-                    path_effects=halo(1.2, "white"))
+            ax.axvline(x_cut, color="black", lw=LW_THIN, zorder=11)
         ax.set_xscale("log"); ax.set_yscale("log")
         ax.set_xlim(log_edges(xs)[0], log_edges(xs)[-1])
         ax.set_ylim(log_edges(pte)[0], log_edges(pte)[-1])
@@ -472,7 +490,7 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                 ax.text(xm, pm, f"{k + 1}", ha="center", va="center", fontsize=6,
                         zorder=32)
     fig.legend([Patch(facecolor=c, edgecolor="0.5", lw=0.4) for c in colors], names,
-               loc="upper center", ncol=1, frameon=False, fontsize=FS_ANNOT - 1,
+               loc="upper center", ncol=2, frameon=False, fontsize=FS_ANNOT - 1,
                bbox_to_anchor=(0.53, 1.0), handlelength=1.4)
     m, e = f"{d_threshold:.1e}".split("e")
     fig.text(0.985, 1.0 - 0.60 / height,

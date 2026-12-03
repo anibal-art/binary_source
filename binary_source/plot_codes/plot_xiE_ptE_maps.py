@@ -438,12 +438,18 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
 
     from matplotlib.colors import ListedColormap, BoundaryNorm
     from matplotlib.patches import Patch
-    colors = ("0.88", C_BLUE, C_VERMILION, "white")
-    names = (r"indistinguishable from PSPL ($D<D_{\rm thr}$)",
-             r"light-centroid motion dominates (xallarap)",
-             r"star separation dominates (binary source)",
+    from matplotlib.colors import to_rgb
+
+    def light(c, f=0.35):
+        return tuple(f * np.array(to_rgb(c)) + (1.0 - f))
+
+    colors = (C_BLUE, light(C_BLUE), C_VERMILION, light(C_VERMILION), "white")
+    names = (r"light-centroid term dominates (xallarap)",
+             r"$\quad$same, $D<D_{\rm thr}$",
+             r"separation term dominates (binary source)",
+             r"$\quad$same, $D<D_{\rm thr}$",
              rf"expansion not valid (estimated error $>{eps:g}$)")
-    cmap, norm = ListedColormap(colors), BoundaryNorm([-0.5, 0.5, 1.5, 2.5, 3.5], 4)
+    cmap, norm = ListedColormap(colors), BoundaryNorm(np.arange(-0.5, 5.0, 1.0), 5)
     n = len(rows)
     width = fig_width(1.0)
     height = 0.80 + width / n
@@ -452,21 +458,25 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                           top=1.0 - 0.62 / height, wspace=0.08)
     for r, (qm, qf, B, eta, u0k, xs, pte, R, F, Dmed) in enumerate(rows):
         x_cut = expansion_xi_max(u0k, eta, eps)
-        region = np.where(Dmed < d_threshold, 0, np.where(R >= TERMS_R_LEVEL, 1, 2))
-        region = np.where((region > 0) & (xs[:, None] > x_cut), 3, region)
-        region = np.where(np.isfinite(Dmed), region, np.nan)
-        frac = [np.mean(region[np.isfinite(region)] == k) for k in (1, 2, 3)]
+        # 0/1: term 1 dominates (detectable / D < D_thr); 2/3: term 2 dominates; 4: not valid
+        term = np.where(R >= TERMS_R_LEVEL, 0, 2)
+        region = term + (Dmed < d_threshold).astype(int)
+        region = np.where(xs[:, None] > x_cut, 4, region)
+        region = np.where(np.isfinite(Dmed) & np.isfinite(R), region, np.nan)
+        ok = np.isfinite(region)
+        frac = [np.mean(region[ok] == k) for k in range(5)]
         print(f"(q_M, q_f) = ({qm:g}, {qf:g}): |1-2eta|={abs(1 - 2 * eta):.3f}, "
-              f"xi_rel limit = {x_cut:.3g} (eps = {eps:g}, u0 = {u0k:g}); cells above "
-              f"D_thr = {d_threshold:g}: xallarap {frac[0]:.2f}, binary source {frac[1]:.2f}, "
-              f"not valid {frac[2]:.2f}")
+              f"xi_rel limit = {x_cut:.3g} (eps = {eps:g}, u0 = {u0k:g}) | fractions: "
+              f"xallarap {frac[0]:.2f} (+{frac[1]:.2f} below D_thr), "
+              f"separation {frac[2]:.2f} (+{frac[3]:.2f} below D_thr), not valid {frac[4]:.2f}")
         ax = fig.add_subplot(gs[0, r])
         heatmap(ax, log_edges(xs), log_edges(pte), np.ma.masked_invalid(region).T,
                 cmap=cmap, norm=norm)
         X, Y = np.meshgrid(xs, pte, indexing="ij")
-        ax.contour(X, Y, np.log10(np.where(Dmed > 0, Dmed, np.nan)),
-                   levels=[np.log10(d_threshold)], colors="black", linewidths=LW_THIN,
-                   zorder=10)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            ax.contour(X, Y, np.log10(np.where(Dmed > 0, Dmed, np.nan)),
+                       levels=[np.log10(d_threshold)], colors="black", linewidths=LW_MAIN,
+                       linestyles="--", zorder=10)
         if x_cut < xs[-1]:
             ax.axvline(x_cut, color="black", lw=LW_THIN, zorder=11)
         ax.set_xscale("log"); ax.set_yscale("log")
@@ -489,8 +499,12 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                 ax.plot(xm, pm, "o", ms=8, mfc="white", mec="black", mew=0.7, zorder=31)
                 ax.text(xm, pm, f"{k + 1}", ha="center", va="center", fontsize=6,
                         zorder=32)
-    fig.legend([Patch(facecolor=c, edgecolor="0.5", lw=0.4) for c in colors], names,
-               loc="upper center", ncol=2, frameon=False, fontsize=FS_ANNOT - 1,
+    from matplotlib.lines import Line2D
+    handles = [Patch(facecolor=c, edgecolor="0.5", lw=0.4) for c in colors]
+    handles.append(Line2D([], [], color="black", lw=LW_MAIN, ls="--"))
+    names = names + (r"$D=D_{\rm thr}$",)
+    fig.legend(handles, names,
+               loc="upper center", ncol=3, frameon=False, fontsize=FS_ANNOT - 1,
                bbox_to_anchor=(0.53, 1.0), handlelength=1.4)
     m, e = f"{d_threshold:.1e}".split("e")
     fig.text(0.985, 1.0 - 0.60 / height,

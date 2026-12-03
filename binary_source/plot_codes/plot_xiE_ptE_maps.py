@@ -287,6 +287,8 @@ def main():
                     help="numbered marks (xi_rel:P/tE) on the panel of --terms-marks-q")
     ap.add_argument("--terms-marks-q", type=float, nargs=2, default=None,
                     metavar=("QM", "QF"))
+    ap.add_argument("--terms-expansion", action="store_true",
+                    help="overlay the expansion boundary and its validity limit")
     ap.add_argument("--terms-eps", type=float, default=TERMS_EPS,
                     help="tolerance on |R3/T2| ~ |1-2 eta| xi_rel/u0 for the validity region")
     ap.add_argument("--terms-dthr", type=float, default=0.0,
@@ -300,6 +302,7 @@ def main():
         marks = [tuple(float(v) for v in m.split(":")) for m in args.terms_marks]
         print("saved:", *terms_figure(args.summary, args.terms_pairs, args.terms_u0, args.out,
                                        d_threshold=args.terms_dthr, eps=args.terms_eps,
+                                       show_expansion=args.terms_expansion,
                                        marks=marks,
                                        marks_q=args.terms_marks_q))
         return
@@ -400,7 +403,7 @@ def term1_from_dark(Ddark, xiE_grid, xi_eff):
 
 
 def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOLD,
-                 eps=TERMS_EPS,
+                 eps=TERMS_EPS, show_expansion=False,
                  marks=(), marks_q=None):
     """
     One panel per luminous pair, at the u0 of the grid closest to `u0`. Fill: the
@@ -475,14 +478,15 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                 cmap=cmap, norm=norm)
         X, Y = np.meshgrid(xs, pte, indexing="ij")
         with np.errstate(divide="ignore", invalid="ignore"):
-            Rv = np.where(xs[:, None] <= x_cut, R, np.nan)
-            ax.contour(X, Y, np.log10(Rv), levels=[np.log10(TERMS_R_LEVEL)], colors="black",
-                       linewidths=LW_MAIN, linestyles="--", zorder=10)
+            if show_expansion:
+                Rv = np.where(xs[:, None] <= x_cut, R, np.nan)
+                ax.contour(X, Y, np.log10(Rv), levels=[np.log10(TERMS_R_LEVEL)],
+                           colors="black", linewidths=LW_MAIN, linestyles="--", zorder=10)
             if shade:
                 ax.contour(X, Y, np.log10(np.where(Dmed > 0, Dmed, np.nan)),
                            levels=[np.log10(d_threshold)], colors="white",
                            linewidths=LW_MAIN, linestyles=":", zorder=10)
-        if x_cut < xs[-1]:
+        if show_expansion and x_cut < xs[-1]:
             ax.axvline(x_cut, color="black", lw=LW_THIN, zorder=11)
         ax.set_xscale("log"); ax.set_yscale("log")
         ax.set_xlim(log_edges(xs)[0], log_edges(xs)[-1])
@@ -506,13 +510,15 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                 ax.text(xm, pm, f"{k + 1}", ha="center", va="center", fontsize=6,
                         zorder=32)
     handles = [Patch(facecolor=C_BLUE, edgecolor="0.5", lw=0.4),
-               Patch(facecolor=C_VERMILION, edgecolor="0.5", lw=0.4),
-               Line2D([], [], color="black", lw=LW_MAIN, ls="--"),
-               Line2D([], [], color="black", lw=LW_THIN)]
+               Patch(facecolor=C_VERMILION, edgecolor="0.5", lw=0.4)]
     labels = [r"orbital motion dominates ($D>\sqrt{2}\,D_{\rm static}$)",
               r"static binary dominates ($D\leq\sqrt{2}\,D_{\rm static}$)",
-              r"expansion: equal light-centroid and separation terms",
-              rf"limit of the expansion (estimated error $={eps:g}$)"]
+              ]
+    if show_expansion:
+        handles += [Line2D([], [], color="black", lw=LW_MAIN, ls="--"),
+                    Line2D([], [], color="black", lw=LW_THIN)]
+        labels += [r"expansion: equal light-centroid and separation terms",
+                   rf"limit of the expansion (estimated error $={eps:g}$)"]
     if shade:
         handles += [Line2D([], [], color="0.4", lw=LW_MAIN, ls=":")]
         labels += [r"$D=D_{\rm thr}$ (Roman detection threshold)"]

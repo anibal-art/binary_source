@@ -2062,15 +2062,16 @@ def expansion_terms_figure():
 EXPANSION_CASES_PAIR = {"q_mass": 0.8, "q_flux": 0.3}   # B = 0.444, eta = 0.231
 EXPANSION_CASES_XI = 0.08                               # xi_rel / u0 = 0.27
 EXPANSION_CASES_P = (1.0, 4.0, 30.0)
+EXPANSION_FROZEN_PTE = 3000.0      # frozen orbit: largest P/tE of the maps
 
 
 def expansion_cases_figure():
     """
     Top: source-plane tracks of the two stars, the barycentre and the light centroid
-    (vertical axis stretched). Bottom: BSPL - best PSPL and its two parts, each the
-    residual of the best PSPL to that term alone (term 1: A(u_ph); term 2: A_cm + T2).
-    Colours as in the terms map: blue = light centroid (xallarap), vermilion =
-    separation (binary source).
+    (vertical axis stretched). Bottom: BSPL - best PSPL for the pair (black) and for the
+    same pair with a frozen orbit (P/tE = EXPANSION_FROZEN_PTE, same xi_rel and
+    orientation; vermilion), and their difference, the contribution of orbital motion
+    (blue). Same criterion as the terms map: D / D_static > sqrt(2) -> orbital motion.
     """
     import os
     import sys
@@ -2091,12 +2092,17 @@ def expansion_cases_figure():
                           left=0.085, right=0.985, bottom=0.09, top=0.86)
     lines = [f"# pair q_M={qm:g} q_f={qf:g} B={B:.3f} eta={eta:.3f} xi_rel={EXPANSION_CASES_XI:g}"
              f" centroid impact parameter {PHOTOCENTER_U0}",
-             "# case P/tE D_exact D_term1 D_term2 max|A-(term1+term2)|"]
+             "# case P/tE D D_static D/D_static"]
+    # frozen orbit: same xi_rel and orientation, so the same configuration at t0 in
+    # every column; computed once
+    st = centroid_case(dict(c, P_over_tE=EXPANSION_FROZEN_PTE), EXPANSION_CASES_XI)
+    res_st, D_st = st["A"] - st["A_fit"], st["D"]
     for j, P in enumerate(EXPANSION_CASES_P):
         c["P_over_tE"] = P
-        r = expansion_decomposition(c, EXPANSION_CASES_XI)
-        out = r["out"]
-        tau = (r["t"] - T0_TRUE) / TE_TRUE
+        out = centroid_case(c, EXPANSION_CASES_XI)
+        assert np.allclose(out["t"], st["t"])
+        res = out["A"] - out["A_fit"]
+        tau = (out["t"] - T0_TRUE) / TE_TRUE
         # tracks in (tau, beta): pyLIMA returns the sources as minus the lens track,
         # source_x = -tau_i and source_y = -beta_i (alpha = 0), so both are negated
         t1x, t1y = -out["source1_x"], -out["source1_y"]
@@ -2114,7 +2120,7 @@ def expansion_cases_figure():
         axt.set_ylim(ymid - half, ymid + half)
         # the two stars at the same instant (t0 + 1.15 tE): the arrow is their full
         # separation xi_rel, not only its beta component
-        i_a = int(np.argmin(np.abs(r["t"] - (T0_TRUE + 1.15 * TE_TRUE))))
+        i_a = int(np.argmin(np.abs(out["t"] - (T0_TRUE + 1.15 * TE_TRUE))))
         xa, ya = t1x[i_a], t1y[i_a]
         xb2, yb2 = t2x[i_a], t2y[i_a]
         axt.plot([xa, xb2], [ya, yb2], "o", ms=2.5, color=C_VERMILION, zorder=21)
@@ -2130,22 +2136,23 @@ def expansion_cases_figure():
         axt.set_title(rf"({j + 1})  $P/t_E={P:g}$", fontsize=8)
         # residuals
         ax = fig.add_subplot(gs[1, j])
-        ax.plot(tau, r["exact"][0], color="black", lw=1.1, label="BSPL $-$ PSPL")
-        ax.plot(tau, r["term1"][0], color=C_BLUE, lw=1.0,
-                label="light-centroid term only (xallarap)")
-        ax.plot(tau, r["term2"][0], color=C_VERMILION, lw=1.0, ls="--",
-                label="separation term only (binary source)")
+        ax.plot(tau, res, color="black", lw=1.1, label="BSPL $-$ PSPL")
+        ax.plot(tau, res_st, color=C_VERMILION, lw=1.0, ls="--",
+                label="same pair, frozen orbit (static binary)")
+        ax.plot(tau, res - res_st, color=C_BLUE, lw=1.0,
+                label="difference (orbital motion)")
         ax.axhline(0.0, color="0.75", lw=0.5)
         ax.set_xlim(-METRIC_WINDOW_TE, METRIC_WINDOW_TE)
         ax.set_xlabel(r"$(t-t_0)/t_E$")
         if j == 0:
             ax.set_ylabel(r"$A - A_{\rm PSPL}$")
-        for k, (key, col) in enumerate((("exact", "black"), ("term1", C_BLUE),
-                                        ("term2", C_VERMILION))):
-            ax.text(0.97, 0.96 - 0.075 * k, rf"$D={sci(r[key][1])}$", transform=ax.transAxes,
+        ratio = out["D"] / D_st
+        for k, (txt, col) in enumerate(((rf"$D={sci(out['D'])}$", "black"),
+                                        (rf"$D_{{\rm static}}={sci(D_st)}$", C_VERMILION),
+                                        (rf"$D/D_{{\rm static}}={ratio:.2g}$", "black"))):
+            ax.text(0.97, 0.96 - 0.075 * k, txt, transform=ax.transAxes,
                     ha="right", va="top", fontsize=6.5, color=col)
-        lines.append(f"{j + 1} {P:g} {r['exact'][1]:.4g} {r['term1'][1]:.4g} "
-                     f"{r['term2'][1]:.4g} {r['recon_err']:.3g}")
+        lines.append(f"{j + 1} {P:g} {out['D']:.4g} {D_st:.4g} {ratio:.4g}")
         print(lines[-1], flush=True)
     h1, l1 = axt.get_legend_handles_labels()
     h2, l2 = ax.get_legend_handles_labels()

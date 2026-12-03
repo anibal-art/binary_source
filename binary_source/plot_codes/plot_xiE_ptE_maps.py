@@ -444,18 +444,18 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
         return tuple(f * np.array(to_rgb(c)) + (1.0 - f))
 
     colors = (C_BLUE, light(C_BLUE), C_VERMILION, light(C_VERMILION), "white")
-    names = (r"centroid term dominates (xallarap)",
-             r"same, $D<D_{\rm thr}$",
-             r"separation term dominates (binary source)",
-             r"same, $D<D_{\rm thr}$",
-             rf"expansion not valid (error $>{eps:g}$)")
+    names = (r"xallarap dominates, distinguishable from PSPL ($D\geq D_{\rm thr}$)",
+             r"xallarap dominates, indistinguishable from PSPL ($D<D_{\rm thr}$)",
+             r"binary source dominates, distinguishable from PSPL ($D\geq D_{\rm thr}$)",
+             r"binary source dominates, indistinguishable from PSPL ($D<D_{\rm thr}$)",
+             rf"expansion not valid (estimated error $>{eps:g}$)")
     cmap, norm = ListedColormap(colors), BoundaryNorm(np.arange(-0.5, 5.0, 1.0), 5)
     n = len(rows)
     width = fig_width(1.0)
-    height = 0.80 + width / n
+    height = 1.00 + width / n
     fig = plt.figure(figsize=(width, height))
     gs = fig.add_gridspec(1, n, left=0.085, right=0.985, bottom=0.42 / height,
-                          top=1.0 - 0.62 / height, wspace=0.08)
+                          top=1.0 - 0.82 / height, wspace=0.08)
     for r, (qm, qf, B, eta, u0k, xs, pte, R, F, Dmed) in enumerate(rows):
         x_cut = expansion_xi_max(u0k, eta, eps)
         # 0/1: term 1 dominates (detectable / D < D_thr); 2/3: term 2 dominates; 4: not valid
@@ -501,14 +501,16 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                 ax.text(xm, pm, f"{k + 1}", ha="center", va="center", fontsize=6,
                         zorder=32)
     from matplotlib.lines import Line2D
-    handles = [Patch(facecolor=c, edgecolor="0.5", lw=0.4) for c in colors]
-    handles.append(Line2D([], [], color="black", lw=LW_MAIN, ls="--"))
-    names = names + (r"$D=D_{\rm thr}$",)
-    fig.legend(handles, names,
-               loc="upper center", ncol=3, frameon=False, fontsize=FS_ANNOT - 2,
-               bbox_to_anchor=(0.53, 1.0), handlelength=1.2, columnspacing=1.0)
+    patches = [Patch(facecolor=c, edgecolor="0.5", lw=0.4) for c in colors]
+    contour = Line2D([], [], color="black", lw=LW_MAIN, ls="--")
+    order = [0, 1, 4, 2, 3]                      # filled column by column (ncol = 2)
+    handles = [patches[i] for i in order] + [contour]
+    labels = [names[i] for i in order] + [r"$D=D_{\rm thr}$"]
+    fig.legend(handles, labels,
+               loc="upper center", ncol=2, frameon=False, fontsize=FS_ANNOT - 2,
+               bbox_to_anchor=(0.53, 1.0), handlelength=1.2, columnspacing=1.5)
     m, e = f"{d_threshold:.1e}".split("e")
-    fig.text(0.985, 1.0 - 0.60 / height,
+    fig.text(0.985, 1.0 - 0.80 / height,
              rf"$u_0={rows[0][4]:g}$, $D_{{\rm thr}}={float(m):g}\times10^{{{int(e)}}}$",
              ha="right", va="bottom", fontsize=FS_ANNOT - 1.5)
     stem = os.path.join(outdir, f"D_terms_xirel_ptE_u0_{rows[0][4]:g}".replace(".", "p"))

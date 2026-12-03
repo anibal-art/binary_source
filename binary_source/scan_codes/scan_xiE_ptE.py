@@ -318,7 +318,8 @@ def main():
         sample = [tasks[i] for i in rng.choice(len(tasks), size=min(4, len(tasks)),
                                                replace=False)]
         est_dir = final_output_dir(Path(directory).name + "_estimate")
-        sample = [t[:-1] + (str(est_dir),) for t in sample]
+        # the output directory is element 8 of a task (window and weight follow it)
+        sample = [t[:8] + (str(est_dir),) + t[9:] for t in sample]
         t1 = time.time()
         for t in sample:
             worker(t)

@@ -371,6 +371,76 @@ TERMS_FLOOR_LEVEL = np.sqrt(2.0)
 TERMS_EPS = 0.2
 
 
+# Transition period between the two regimes, from the crossing of their asymptotes.
+# For each xi_rel the median D(P/tE) is fitted, in log-log, by a power law where the
+# orbital motion clearly dominates (P/tE >= TERMS_ASYM_PMIN and D > TERMS_ASYM_K
+# D_static) and by the constant D_static (largest P/tE of the grid) at long periods;
+# P* is where the two lines cross.
+TERMS_ASYM_PMIN = 1.0
+TERMS_ASYM_K = 4.0
+TERMS_ASYM_MINPTS = 3
+
+
+def crossover_period(pte, Dmed, k=TERMS_ASYM_K, pmin=TERMS_ASYM_PMIN):
+    """
+    P*/tE and the fitted logarithmic slope n of the orbital asymptote, for each row of
+    Dmed (xi_rel, P/tE). NaN where fewer than TERMS_ASYM_MINPTS points qualify or the
+    fitted slope is not negative.
+    """
+    lp = np.log10(pte)
+    pstar = np.full(Dmed.shape[0], np.nan)
+    slope = np.full(Dmed.shape[0], np.nan)
+    for i, d in enumerate(Dmed):
+        dst = d[-1]
+        if not (np.isfinite(dst) and dst > 0):
+            continue
+        m = (pte >= pmin) & np.isfinite(d) & (d > k * dst)
+        if m.sum() < TERMS_ASYM_MINPTS:
+            continue
+        n, a = np.polyfit(lp[m], np.log10(d[m]), 1)
+        if n >= 0:
+            continue
+        slope[i] = n
+        pstar[i] = 10.0 ** ((np.log10(dst) - a) / n)
+    return pstar, slope
+
+
+def crossover_diagnostic(rows, outdir, xi_show=(0.003, 0.01, 0.03, 0.1)):
+    """D(P/tE) at a few xi_rel per pair, with the two asymptotes and their crossing."""
+    n = len(rows)
+    fig, axes = plt.subplots(1, n, figsize=(fig_width(1.0), 2.6), sharey=False,
+                             squeeze=False)
+    cols = plt.cm.viridis(np.linspace(0.1, 0.85, len(xi_show)))
+    for r, (qm, qf, B, eta, u0k, xs, pte, R, F, Dmed) in enumerate(rows):
+        ax = axes[0, r]
+        pstar, slope = crossover_period(pte, Dmed)
+        for x, col in zip(xi_show, cols):
+            i = int(np.argmin(np.abs(np.log(xs / x))))
+            d = Dmed[i]
+            ax.plot(pte, d, color=col, lw=LW_MAIN, label=rf"$\xi_{{\rm rel}}={xs[i]:.2g}$")
+            ax.axhline(d[-1], color=col, lw=LW_THIN, ls=":")
+            if np.isfinite(pstar[i]):
+                m = (pte >= TERMS_ASYM_PMIN) & (d > TERMS_ASYM_K * d[-1])
+                n_, a_ = np.polyfit(np.log10(pte[m]), np.log10(d[m]), 1)
+                pp = np.logspace(np.log10(TERMS_ASYM_PMIN), np.log10(pstar[i]) + 0.3, 50)
+                ax.plot(pp, 10.0 ** (a_ + n_ * np.log10(pp)), color=col, lw=LW_THIN,
+                        ls="--")
+                ax.plot(pstar[i], d[-1], "o", ms=4, mfc="white", mec=col, mew=0.8,
+                        zorder=5)
+        ax.set_xscale("log"); ax.set_yscale("log")
+        ax.set_xlabel(r"$P/t_E$")
+        if r == 0:
+            ax.set_ylabel(r"$D_{\rm BSPL-PSPL}$")
+        ax.set_title(rf"$(q_M,q_f)=({qm:g},{qf:g})$, $u_0={u0k:g}$", fontsize=FS_ANNOT - 1)
+        ax.tick_params(which="both", direction="in", top=True, right=True)
+        ax.legend(fontsize=FS_ANNOT - 2.5, frameon=False, loc="lower left")
+    fig.tight_layout()
+    stem = os.path.join(outdir, f"D_terms_crossover_u0_{rows[0][4]:g}".replace(".", "p"))
+    out = save_figure(fig, stem)
+    plt.close(fig)
+    return out
+
+
 def expansion_xi_max(u0, eta, eps=TERMS_EPS):
     """Largest xi_rel at which the estimated |R3/T2| (or |R4/T2| at eta = 1/2) is <= eps."""
     a = abs(1.0 - 2.0 * eta)
@@ -463,7 +533,22 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
         x_cut = expansion_xi_max(u0k, eta, eps)
         # 0: orbital motion dominates (D_pair > 2 D_static); 2: static binary dominates;
         # +1: D < d_threshold (only if a threshold is given)
-        region = np.where(F > TERMS_FLOOR_LEVEL, 0, 2)
+        pstar, slope = crossover_period(pte, Dmed)
+        region = np.where(pte[None, :] < pstar[:, None], 0, 2).astype(float)
+        region = np.where(np.isfinite(pstar)[:, None], region, np.nan)
+        p8, _ = crossover_period(pte, Dmed, k=2 * TERMS_ASYM_K)
+        okp = np.isfinite(pstar)
+        sel = okp & (xs <= u0k / 3)
+        mxi = (np.polyfit(np.log10(xs[sel]), np.log10(pstar[sel]), 1)[0]
+               if sel.sum() >= 3 else np.nan)
+        both = okp & np.isfinite(p8)
+        print(f"(q_M, q_f) = ({qm:g}, {qf:g}), u0 = {u0k:g}: P*/tE from "
+              f"{np.nanmin(pstar):.3g} to {np.nanmax(pstar):.3g}; orbital slope n: median "
+              f"{np.nanmedian(slope):.2f} [{np.nanpercentile(slope, 16):.2f}, "
+              f"{np.nanpercentile(slope, 84):.2f}]; d log P*/d log xi = {mxi:.2f} "
+              f"(xi <= u0/3); no crossing in {np.mean(~okp):.2f} of the xi rows; "
+              f"P*(K={2 * TERMS_ASYM_K:g}) / P*(K={TERMS_ASYM_K:g}) median "
+              f"{np.nanmedian(p8[both] / pstar[both]):.2f}")
         region = np.where(np.isfinite(F) & np.isfinite(Dmed), region, np.nan)
         ok = np.isfinite(region)
         frac_orb = np.mean(region[ok] <= 1)
@@ -486,6 +571,7 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                 ax.contour(X, Y, np.log10(np.where(Dmed > 0, Dmed, np.nan)),
                            levels=[np.log10(d_threshold)], colors="white",
                            linewidths=LW_MAIN, linestyles=":", zorder=10)
+        ax.plot(xs, pstar, color="white", lw=LW_MAIN, zorder=12)
         if show_expansion and x_cut < xs[-1]:
             ax.axvline(x_cut, color="black", lw=LW_THIN, zorder=11)
         ax.set_xscale("log"); ax.set_yscale("log")
@@ -510,10 +596,11 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                 ax.text(xm, pm, f"{k + 1}", ha="center", va="center", fontsize=6,
                         zorder=32)
     handles = [Patch(facecolor=C_BLUE, edgecolor="0.5", lw=0.4),
-               Patch(facecolor=C_VERMILION, edgecolor="0.5", lw=0.4)]
-    labels = [r"orbital motion dominates ($D>\sqrt{2}\,D_{\rm static}$)",
-              r"static binary dominates ($D\leq\sqrt{2}\,D_{\rm static}$)",
-              ]
+               Patch(facecolor=C_VERMILION, edgecolor="0.5", lw=0.4),
+               Line2D([], [], color="0.5", lw=LW_MAIN)]
+    labels = [r"$P<P_*$: orbital motion dominates",
+              r"$P>P_*$: static binary dominates",
+              r"$P_*$: crossing of the two asymptotes"]
     if show_expansion:
         handles += [Line2D([], [], color="black", lw=LW_MAIN, ls="--"),
                     Line2D([], [], color="black", lw=LW_THIN)]
@@ -531,6 +618,7 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
         note += rf", $D_{{\rm thr}}={float(m):g}\times10^{{{int(e)}}}$"
     fig.text(0.985, 1.0 - ((0.80 if shade else 0.60) / height), note,
              ha="right", va="bottom", fontsize=FS_ANNOT - 1.5)
+    print("saved:", *crossover_diagnostic(rows, outdir))
     stem = os.path.join(outdir, f"D_terms_xirel_ptE_u0_{rows[0][4]:g}".replace(".", "p"))
     out = save_figure(fig, stem)
     plt.close(fig)

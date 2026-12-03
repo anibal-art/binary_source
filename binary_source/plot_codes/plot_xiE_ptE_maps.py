@@ -289,8 +289,9 @@ def main():
                     metavar=("QM", "QF"))
     ap.add_argument("--terms-eps", type=float, default=TERMS_EPS,
                     help="tolerance on |R3/T2| ~ |1-2 eta| xi_rel/u0 for the validity region")
-    ap.add_argument("--terms-dthr", type=float, default=TERMS_D_THRESHOLD,
-                    help="D threshold of the regions (default: Roman D_det at u0 = 0.3)")
+    ap.add_argument("--terms-dthr", type=float, default=0.0,
+                    help="lighter shade for D below this value; 0 = none "
+                         f"(Roman D_det at u0 = 0.3: {TERMS_D_THRESHOLD:g})")
     args = ap.parse_args()
     apply_paper_style(usetex=not args.no_usetex)
     if args.terms_pairs:
@@ -400,13 +401,14 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                  eps=TERMS_EPS,
                  marks=(), marks_q=None):
     """
-    One panel per luminous pair, at the u0 of the grid closest to `u0`, with three
-    regions of the median-D map: D < d_threshold (indistinguishable from a PSPL);
-    D >= d_threshold and R = median(D_term1 / D_pair) >= TERMS_R_LEVEL (the light
-    centroid, i.e. xallarap, explains most of D); D >= d_threshold and R <
-    TERMS_R_LEVEL (the separation of the two luminous stars dominates); D >= d_threshold
-    and xi_rel above expansion_xi_max(u0, eta, eps) (expansion not valid: the
-    estimated third-order remainder exceeds eps times the separation term).
+    One panel per luminous pair, at the u0 of the grid closest to `u0`. Fill: the
+    median over orientations of D_pair / D_static, with D_static the same pair with
+    a frozen orbit (the largest P/tE of the grid, same xi_rel and orientation):
+    > TERMS_FLOOR_LEVEL, orbital motion dominates; otherwise the static binary does.
+    Dashed: R = median(D_term1 / D_pair) = TERMS_R_LEVEL, the boundary given by the
+    expansion about the light centroid, drawn only where the expansion holds
+    (xi_rel <= expansion_xi_max(u0, eta, eps), solid line). With d_threshold > 0 the
+    cells with D < d_threshold are drawn in a lighter shade.
     """
     Sd = np.load(dark_path, allow_pickle=False)
     assert "xi_E" in Sd.files, f"{dark_path} is not a dark-companion summary"
@@ -436,47 +438,50 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
               f"|B-eta|={abs(B - eta):.3f} eta(1-eta)={eta * (1 - eta):.3f} u0={Sp['u0'][k]:g} "
               f"| median R over map {np.nanmedian(R):.3g} | {path}")
 
-    from matplotlib.colors import ListedColormap, BoundaryNorm
+    from matplotlib.colors import ListedColormap, BoundaryNorm, to_rgb
     from matplotlib.patches import Patch
-    from matplotlib.colors import to_rgb
+    from matplotlib.lines import Line2D
 
     def light(c, f=0.35):
         return tuple(f * np.array(to_rgb(c)) + (1.0 - f))
 
-    colors = (C_BLUE, light(C_BLUE), C_VERMILION, light(C_VERMILION), "white")
-    names = (r"xallarap dominates, distinguishable from PSPL ($D\geq D_{\rm thr}$)",
-             r"xallarap dominates, indistinguishable from PSPL ($D<D_{\rm thr}$)",
-             r"binary source dominates, distinguishable from PSPL ($D\geq D_{\rm thr}$)",
-             r"binary source dominates, indistinguishable from PSPL ($D<D_{\rm thr}$)",
-             rf"expansion not valid (estimated error $>{eps:g}$)")
-    cmap, norm = ListedColormap(colors), BoundaryNorm(np.arange(-0.5, 5.0, 1.0), 5)
+    shade = d_threshold > 0
+    colors = (C_BLUE, light(C_BLUE), C_VERMILION, light(C_VERMILION))
+    cmap, norm = ListedColormap(colors), BoundaryNorm(np.arange(-0.5, 4.0, 1.0), 4)
     n = len(rows)
     width = fig_width(1.0)
-    height = 1.00 + width / n
+    height = (1.00 if shade else 0.85) + width / n
     fig = plt.figure(figsize=(width, height))
     gs = fig.add_gridspec(1, n, left=0.085, right=0.985, bottom=0.42 / height,
-                          top=1.0 - 0.82 / height, wspace=0.08)
+                          top=1.0 - (0.82 if shade else 0.62) / height, wspace=0.08)
     for r, (qm, qf, B, eta, u0k, xs, pte, R, F, Dmed) in enumerate(rows):
         x_cut = expansion_xi_max(u0k, eta, eps)
-        # 0/1: term 1 dominates (detectable / D < D_thr); 2/3: term 2 dominates; 4: not valid
-        term = np.where(R >= TERMS_R_LEVEL, 0, 2)
-        region = term + (Dmed < d_threshold).astype(int)
-        region = np.where(xs[:, None] > x_cut, 4, region)
-        region = np.where(np.isfinite(Dmed) & np.isfinite(R), region, np.nan)
+        # 0: orbital motion dominates (D_pair > 2 D_static); 2: static binary dominates;
+        # +1: D < d_threshold (only if a threshold is given)
+        region = np.where(F > TERMS_FLOOR_LEVEL, 0, 2)
+        if shade:
+            region = region + (Dmed < d_threshold).astype(int)
+        region = np.where(np.isfinite(F) & np.isfinite(Dmed), region, np.nan)
         ok = np.isfinite(region)
-        frac = [np.mean(region[ok] == k) for k in range(5)]
-        print(f"(q_M, q_f) = ({qm:g}, {qf:g}): |1-2eta|={abs(1 - 2 * eta):.3f}, "
-              f"xi_rel limit = {x_cut:.3g} (eps = {eps:g}, u0 = {u0k:g}) | fractions: "
-              f"xallarap {frac[0]:.2f} (+{frac[1]:.2f} below D_thr), "
-              f"separation {frac[2]:.2f} (+{frac[3]:.2f} below D_thr), not valid {frac[4]:.2f}")
+        frac_orb = np.mean(region[ok] <= 1)
+        # agreement with the expansion where it holds: R >= 1/2 <-> orbital region
+        valid = ok & (xs[:, None] <= x_cut) & np.isfinite(R)
+        agree = np.mean((R[valid] >= TERMS_R_LEVEL) == (region[valid] <= 1))
+        print(f"(q_M, q_f) = ({qm:g}, {qf:g}): xi_rel limit of the expansion = {x_cut:.3g} "
+              f"(eps = {eps:g}, u0 = {u0k:g}) | orbital-motion region {frac_orb:.2f} of the map"
+              f" | expansion and frozen-orbit criteria agree in {agree:.3f} of the valid cells")
         ax = fig.add_subplot(gs[0, r])
         heatmap(ax, log_edges(xs), log_edges(pte), np.ma.masked_invalid(region).T,
                 cmap=cmap, norm=norm)
         X, Y = np.meshgrid(xs, pte, indexing="ij")
         with np.errstate(divide="ignore", invalid="ignore"):
-            Dv = np.where((Dmed > 0) & (xs[:, None] <= x_cut), Dmed, np.nan)
-            ax.contour(X, Y, np.log10(Dv), levels=[np.log10(d_threshold)], colors="black",
+            Rv = np.where(xs[:, None] <= x_cut, R, np.nan)
+            ax.contour(X, Y, np.log10(Rv), levels=[np.log10(TERMS_R_LEVEL)], colors="black",
                        linewidths=LW_MAIN, linestyles="--", zorder=10)
+            if shade:
+                ax.contour(X, Y, np.log10(np.where(Dmed > 0, Dmed, np.nan)),
+                           levels=[np.log10(d_threshold)], colors="black",
+                           linewidths=LW_THIN, linestyles=":", zorder=10)
         if x_cut < xs[-1]:
             ax.axvline(x_cut, color="black", lw=LW_THIN, zorder=11)
         ax.set_xscale("log"); ax.set_yscale("log")
@@ -493,25 +498,35 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                 + rf"$|B-\eta|={abs(B - eta):.2f}$" + "\n"
                 + rf"$\eta(1-\eta)={eta * (1 - eta):.2f}$",
                 transform=ax.transAxes, ha="right", va="bottom", fontsize=FS_ANNOT - 1.5,
-                zorder=30, path_effects=halo(1.5, "white"))
-        panel_label(ax, "abcdefgh"[r], color="black", x=0.04, y=0.96)
+                color="white", zorder=30, path_effects=halo(1.5, "black"))
+        panel_label(ax, "abcdefgh"[r], color="white", x=0.04, y=0.96)
         if marks_q is not None and np.allclose((qm, qf), marks_q):
             for k, (xm, pm) in enumerate(marks):
                 ax.plot(xm, pm, "o", ms=8, mfc="white", mec="black", mew=0.7, zorder=31)
                 ax.text(xm, pm, f"{k + 1}", ha="center", va="center", fontsize=6,
                         zorder=32)
-    from matplotlib.lines import Line2D
-    patches = [Patch(facecolor=c, edgecolor="0.5", lw=0.4) for c in colors]
-    contour = Line2D([], [], color="black", lw=LW_MAIN, ls="--")
-    order = [0, 1, 4, 2, 3]                      # filled column by column (ncol = 2)
-    handles = [patches[i] for i in order] + [contour]
-    labels = [names[i] for i in order] + [r"$D=D_{\rm thr}$"]
+    handles = [Patch(facecolor=C_BLUE, edgecolor="0.5", lw=0.4),
+               Patch(facecolor=C_VERMILION, edgecolor="0.5", lw=0.4),
+               Line2D([], [], color="black", lw=LW_MAIN, ls="--"),
+               Line2D([], [], color="black", lw=LW_THIN)]
+    labels = [rf"orbital motion dominates ($D>{TERMS_FLOOR_LEVEL:g}\,D_{{\rm static}}$)",
+              rf"static binary dominates ($D\leq{TERMS_FLOOR_LEVEL:g}\,D_{{\rm static}}$)",
+              r"expansion: light-centroid term gives half of $D$",
+              rf"limit of the expansion (estimated error $={eps:g}$)"]
+    if shade:
+        handles += [Patch(facecolor=light(C_BLUE), edgecolor="0.5", lw=0.4),
+                    Patch(facecolor=light(C_VERMILION), edgecolor="0.5", lw=0.4),
+                    Line2D([], [], color="black", lw=LW_THIN, ls=":")]
+        labels += [r"orbital, $D<D_{\rm thr}$", r"static, $D<D_{\rm thr}$",
+                   r"$D=D_{\rm thr}$"]
     fig.legend(handles, labels,
                loc="upper center", ncol=2, frameon=False, fontsize=FS_ANNOT - 2,
-               bbox_to_anchor=(0.53, 1.0), handlelength=1.2, columnspacing=1.5)
-    m, e = f"{d_threshold:.1e}".split("e")
-    fig.text(0.985, 1.0 - 0.80 / height,
-             rf"$u_0={rows[0][4]:g}$, $D_{{\rm thr}}={float(m):g}\times10^{{{int(e)}}}$",
+               bbox_to_anchor=(0.53, 1.0), handlelength=1.6, columnspacing=1.5)
+    note = rf"$u_0={rows[0][4]:g}$"
+    if shade:
+        m, e = f"{d_threshold:.1e}".split("e")
+        note += rf", $D_{{\rm thr}}={float(m):g}\times10^{{{int(e)}}}$"
+    fig.text(0.985, 1.0 - ((0.80 if shade else 0.60) / height), note,
              ha="right", va="bottom", fontsize=FS_ANNOT - 1.5)
     stem = os.path.join(outdir, f"D_terms_xirel_ptE_u0_{rows[0][4]:g}".replace(".", "p"))
     out = save_figure(fig, stem)

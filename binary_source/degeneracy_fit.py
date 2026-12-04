@@ -147,6 +147,56 @@ def pspl_magnification(
     return A
 
 
+def static_pair_magnification(t, t0, u0, tE, s, a, qflux):
+    """
+    Static binary source: star 1 on (tau, u0), tau = (t - t0)/tE; star 2 displaced by
+    s (cos a, sin a) in (tau, beta); A = (A1 + q A2) / (1 + q). Same as pyLIMA's
+    double_source "Static" with delta_t0 = -tE s cos a and delta_u0 = s sin a.
+    """
+    tau = (np.asarray(t, dtype=float) - t0) / tE
+    u1 = np.hypot(tau, u0)
+    u2 = np.hypot(tau + s * np.cos(a), u0 + s * np.sin(a))
+    A1 = (u1**2 + 2.0) / (u1 * np.sqrt(u1**2 + 4.0))
+    A2 = (u2**2 + 2.0) / (u2 * np.sqrt(u2**2 + 4.0))
+    return (A1 + qflux * A2) / (1.0 + qflux)
+
+
+def static_pair_objective(x, t, A_truth, s, qflux, weight=None):
+    """Trapezoid objective of D for the static pair with free (t0, u0, tE, a)."""
+    t0, u0, tE, a = np.asarray(x, dtype=float)
+    if not (np.isfinite(tE) and tE > 0.0):
+        return 1e100
+    residual = np.asarray(A_truth, dtype=float) - static_pair_magnification(
+        t, t0, u0, tE, s, a, qflux)
+    if not np.all(np.isfinite(residual)):
+        return 1e100
+    if weight is not None:
+        residual = residual * np.sqrt(weight)
+    return float(_trapezoid(residual**2, x=t))
+
+
+STATIC_PAIR_N_ANGLES = 8
+
+
+def fit_static_pair(t, A_truth, x_frozen, s, qflux, weight=None,
+                    n_angles=STATIC_PAIR_N_ANGLES):
+    """
+    Best static configuration of the true pair, starting from the configuration at t0
+    (x_frozen = t0, u0, tE of star 1 and orientation a) and n_angles rotations of it.
+    """
+    best = None
+    for k in range(n_angles):
+        x0 = np.array(x_frozen, dtype=float)
+        x0[3] += 2.0 * np.pi * k / n_angles
+        r = so.minimize(static_pair_objective, x0=x0,
+                        args=(t, A_truth, s, qflux, weight), method="Nelder-Mead",
+                        options=dict(maxiter=20000, xatol=1e-10, fatol=1e-12))
+        if best is None or r.fun < best.fun:
+            best = r
+    x = np.asarray(best.x, dtype=float)
+    return x, static_pair_magnification(t, *x[:3], s, x[3], qflux)
+
+
 def intrinsic_magnification_objective(
     fit_params,
     t,
@@ -676,6 +726,10 @@ def run_grid_and_save_npz_kepler(
     # weight A_truth**(-weight_power) in the PSPL objective and in D
     # (0: uniform, the default D; 1: photon noise; 2: constant magnitude errors)
     weight_power: float = 0.0,
+
+    # also fit the best static configuration of the true pair (fit_static_pair):
+    # D_ORB = D(truth - static pair), D_STATIC_PAIR = D(static pair - its PSPL)
+    static_pair_fit: bool = False,
 ):
 
     """
@@ -826,6 +880,11 @@ def run_grid_and_save_npz_kepler(
         np.nan,
         dtype=float,
     )
+
+    D_ORB = np.full(n_P, np.nan)
+    D_STATIC_PAIR = np.full(n_P, np.nan)
+    STATIC_PAIR_X = np.full((n_P, 4), np.nan)     # t0, u0, tE, a of the best static pair
+    STATIC_PAIR_DA = np.full(n_P, np.nan)         # a - a(t0), radians
 
     XI_E = np.full(
         n_P,
@@ -1298,6 +1357,37 @@ def run_grid_and_save_npz_kepler(
             )
 
             # =================================================
+            # Best static configuration of the true pair
+            # =================================================
+
+            if static_pair_fit:
+                traj = model_xal.sources_trajectory(
+                    ev.telescopes[0], py_params_xal, data_type="photometry")
+                s1x, s1y, s2x, s2y = (np.asarray(v, dtype=float) for v in traj[:4])
+                i0 = int(np.argmin(np.abs(t - t0_true)))
+                # (tau, beta) = -(source_x, source_y) in pyLIMA
+                t1x, t1y = -s1x[i0], -s1y[i0]
+                dx, dy = -s2x[i0] - t1x, -s2y[i0] - t1y
+                s_sep = float(np.hypot(dx, dy))
+                a0 = float(np.arctan2(dy, dx))
+                x_frozen = np.array([t0_true - tE_true * t1x, t1y, tE_true, a0])
+                x_sp, A_sp = fit_static_pair(t, A_truth, x_frozen, s_sep, qflux_true,
+                                             weight=weight)
+                D_ORB[j_P] = compute_D_metric(t=t, A_truth=A_truth, A_fit=A_sp,
+                                              weight=weight)
+                w_sp = None if weight_power == 0.0 else A_sp ** (-weight_power)
+                r_sp = so.minimize(
+                    intrinsic_magnification_objective, x0=x_sp[:3],
+                    args=(t, A_sp, w_sp), method="Nelder-Mead",
+                    options=dict(maxiter=20000, xatol=1e-10, fatol=1e-12))
+                A_sp_fit = pspl_magnification(t, *r_sp.x)
+                if A_sp_fit is not None:
+                    D_STATIC_PAIR[j_P] = compute_D_metric(t=t, A_truth=A_sp,
+                                                          A_fit=A_sp_fit, weight=w_sp)
+                STATIC_PAIR_X[j_P] = x_sp
+                STATIC_PAIR_DA[j_P] = (x_sp[3] - a0 + np.pi) % (2.0 * np.pi) - np.pi
+
+            # =================================================
             # Save light curves
             # =================================================
 
@@ -1398,6 +1488,16 @@ def run_grid_and_save_npz_kepler(
         SUCCESS=SUCCESS,
 
         BEST_T0U0TE=BEST_T0U0TE,
+
+        static_pair_fit=np.bool_(static_pair_fit),
+
+        D_ORB=D_ORB,
+
+        D_STATIC_PAIR=D_STATIC_PAIR,
+
+        STATIC_PAIR_X=STATIC_PAIR_X,
+
+        STATIC_PAIR_DA=STATIC_PAIR_DA,
 
         Q_A=np.sqrt(Q_A),
 

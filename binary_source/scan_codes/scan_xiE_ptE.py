@@ -110,7 +110,7 @@ def outfile_for(directory, i_u0, i_xi, i_geo):
     return Path(directory) / f"u0_{i_u0:02d}" / f"xi_{i_xi:03d}_geo_{i_geo:03d}.npz"
 
 
-def valid_npz(path, expected_P, weight_power=0.0):
+def valid_npz(path, expected_P, weight_power=0.0, static_pair=False):
     path = Path(path)
     if not path.exists():
         return False
@@ -121,17 +121,20 @@ def valid_npz(path, expected_P, weight_power=0.0):
                     and not bool(d["code_dirty"].item())
                     and str(d["fit_objective"].item()) == FIT_OBJECTIVE
                     and (float(d["weight_power"]) == weight_power
-                         if "weight_power" in d.files else weight_power == 0.0))
+                         if "weight_power" in d.files else weight_power == 0.0)
+                    and (not static_pair or ("static_pair_fit" in d.files
+                                             and bool(d["static_pair_fit"]))))
     except Exception:
         return False
 
 
 def worker(task):
     i_u0, u0, i_xi, xi, i_geo, (theta, phi, inc), pte, (q_m, q_f), directory, *opt = task
-    window_te, weight_power = opt if opt else (WINDOW_TE, 0.0)
+    window_te, weight_power, static_pair = (tuple(opt) + (False,))[:3] if opt else (
+        WINDOW_TE, 0.0, False)
     out = outfile_for(directory, i_u0, i_xi, i_geo)
     P_grid = np.asarray(pte) * TE
-    if valid_npz(out, P_grid, weight_power):
+    if valid_npz(out, P_grid, weight_power, static_pair):
         return "skip"
     out.parent.mkdir(parents=True, exist_ok=True)
     run_grid_and_save_npz_kepler(
@@ -156,14 +159,15 @@ def worker(task):
         rms_on_magnification=True,
         store_curves=False,
         weight_power=float(weight_power),
+        static_pair_fit=bool(static_pair),
     )
     return "done"
 
 
 def build_tasks(u0_values, xi_grid, pte_grid, geo, directory, q_pair=(Q_M, 0.0),
-                window_te=WINDOW_TE, weight_power=0.0):
+                window_te=WINDOW_TE, weight_power=0.0, static_pair=False):
     return [(i_u0, float(u0), i_xi, float(xi), i_g, tuple(g), pte_grid, tuple(q_pair),
-             str(directory), float(window_te), float(weight_power))
+             str(directory), float(window_te), float(weight_power), bool(static_pair))
             for i_u0, u0 in enumerate(u0_values)
             for i_xi, xi in enumerate(xi_grid)
             for i_g, g in enumerate(geo)]
@@ -198,6 +202,8 @@ def summarize(u0_values, xi_grid, pte_grid, geo, directory, q_pair=(Q_M, 0.0)):
     DTE = np.full(shape, np.nan)
     DU0 = np.full(shape, np.nan)
     DT0 = np.full(shape, np.nan)
+    DORB = np.full(shape, np.nan)
+    DSTP = np.full(shape, np.nan)
     missing = 0
     for i_u0, u0 in enumerate(u0_values):
         for i_xi in range(len(xi_grid)):
@@ -212,6 +218,9 @@ def summarize(u0_values, xi_grid, pte_grid, geo, directory, q_pair=(Q_M, 0.0)):
                     DTE[i_u0, i_xi, i_g] = np.where(ok, d["DTE"] / TE, np.nan)
                     DU0[i_u0, i_xi, i_g] = np.where(ok, d["DU0"] / u0, np.nan)
                     DT0[i_u0, i_xi, i_g] = np.where(ok, d["DT0"] / TE, np.nan)
+                    if "D_ORB" in d.files:
+                        DORB[i_u0, i_xi, i_g] = np.where(ok, d["D_ORB"], np.nan)
+                        DSTP[i_u0, i_xi, i_g] = np.where(ok, d["D_STATIC_PAIR"], np.nan)
     rnd = slice(1, None)                    # random geometries only
     pct = lambda a: np.nanpercentile(a[:, :, rnd], [16, 50, 84], axis=2)  # noqa: E731
     out = Path(directory) / "summary_xiE_ptE.npz"
@@ -220,6 +229,7 @@ def summarize(u0_values, xi_grid, pte_grid, geo, directory, q_pair=(Q_M, 0.0)):
         u0=u0_values, **{("xi_E" if q_pair[1] == 0.0 else "xi_rel"): xi_grid},
         P_over_tE=pte_grid, geometries=geo,
         D_all=D, dtE_over_tE_all=DTE, du0_over_u0_all=DU0, dt0_over_tE_all=DT0,
+        D_orb_all=DORB, D_static_pair_all=DSTP,
         D_p16_p50_p84=pct(D),
         abs_dtE_over_tE_p16_p50_p84=pct(np.abs(DTE)),
         D_reference_geometry=D[:, :, 0], dtE_over_tE_reference_geometry=DTE[:, :, 0],
@@ -258,6 +268,9 @@ def main():
                          "(default D), 1 photon noise, 2 constant magnitude errors")
     ap.add_argument("--xi-step", type=int, default=1,
                     help="keep every k-th xi node (robustness test on a subset)")
+    ap.add_argument("--static-pair", action="store_true",
+                    help="also fit the best static configuration of the true pair "
+                         "(D_ORB, D_STATIC_PAIR)")
     ap.add_argument("--n-geo", type=int, default=N_GEOMETRIES,
                     help="number of random orientations (same seed: the first n)")
     args = ap.parse_args()
@@ -292,6 +305,8 @@ def main():
             tag += f"_g{args.n_geo}"
         if args.window_te != WINDOW_TE or args.weight_power != 0.0:
             tag += f"_w{args.window_te:g}_p{args.weight_power:g}".replace(".", "p")
+        if args.static_pair:
+            tag += "_sp"
         directory = final_output_dir(f"{OUTPUT_NAME}_u0_{tag}")
     else:
         u0s, xis, ptes, geo = U0_VALUES, XI_E_GRID, PTE_GRID, geometries(N_GEOMETRIES)
@@ -305,7 +320,8 @@ def main():
         return
 
     tasks = build_tasks(u0s, xis, ptes, geo, directory, q_pair,
-                        window_te=args.window_te, weight_power=args.weight_power)
+                        window_te=args.window_te, weight_power=args.weight_power,
+                        static_pair=args.static_pair)
     print(f"output   : {directory}")
     xi_name = ("xi_E" if q_pair[1] == 0.0
                else f"xi_rel (q_M={q_pair[0]:g}, q_f={q_pair[1]:g})")

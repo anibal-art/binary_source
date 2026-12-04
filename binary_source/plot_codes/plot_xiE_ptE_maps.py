@@ -287,6 +287,8 @@ def main():
                     help="numbered marks (xi_rel:P/tE) on the panel of --terms-marks-q")
     ap.add_argument("--terms-marks-q", type=float, nargs=2, default=None,
                     metavar=("QM", "QF"))
+    ap.add_argument("--static-pair-frontier", nargs="+", default=None, metavar="SUMMARY",
+                    help="P* from D_orb = D_static_pair (summaries run with --static-pair)")
     ap.add_argument("--crossover-compare", nargs="+", default=None, metavar="SUMMARY",
                     help="P*(xi_rel) for several summaries of one pair (first = reference)")
     ap.add_argument("--terms-expansion", action="store_true",
@@ -297,6 +299,10 @@ def main():
                     help="lighter shade for D below this value; 0 = none "
                          f"(Roman D_det at u0 = 0.3: {TERMS_D_THRESHOLD:g})")
     args = ap.parse_args()
+    if args.static_pair_frontier:
+        for path in args.static_pair_frontier:
+            static_pair_frontier(path, u0=args.terms_u0)
+        return
     if args.crossover_compare:
         crossover_compare(args.crossover_compare, u0=args.terms_u0)
         return
@@ -430,6 +436,41 @@ def crossover_compare(paths, u0=0.3):
             print(f"ratio  :", " ".join(f"{v:8.3f}" for v in r),
                   f"| median {np.nanmedian(r):.3f}, range [{np.nanmin(r):.3f}, "
                   f"{np.nanmax(r):.3f}]")
+
+
+def static_pair_frontier(path, u0=0.3):
+    """
+    P*/tE where D_orb = D_static_pair (first downward crossing of their ratio, log-log
+    interpolation in P), per orientation; median over the random orientations. Printed
+    next to P* from the crossing of the asymptotes of D(P).
+    """
+    S = np.load(path, allow_pickle=False)
+    k = int(np.argmin(np.abs(np.log(S["u0"] / u0))))
+    xs = S["xi_rel"] if "xi_rel" in S.files else S["xi_E"]
+    pte = S["P_over_tE"]
+    Do, Ds = S["D_orb_all"][k], S["D_static_pair_all"][k]       # (xi, geo, P)
+    lp = np.log10(pte)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        lr = np.log10(Do / Ds)
+    pst = np.full(Do.shape[:2], np.nan)
+    for i in range(Do.shape[0]):
+        for g in range(Do.shape[1]):
+            r = lr[i, g]
+            j = np.where((r[:-1] > 0) & (r[1:] <= 0) & np.isfinite(r[:-1])
+                         & np.isfinite(r[1:]))[0]
+            if len(j):
+                j = j[0]
+                pst[i, g] = 10.0 ** (lp[j] + (lp[j + 1] - lp[j]) * r[j] / (r[j] - r[j + 1]))
+    p_med = np.nanmedian(pst[:, 1:], axis=1)
+    p16, p84 = np.nanpercentile(pst[:, 1:], [16, 84], axis=1)
+    p_asym, _ = crossover_period(pte, np.nanmedian(S["D_all"][k][:, 1:], axis=1))
+    print("xi_rel        :", " ".join(f"{x:8.3g}" for x in xs))
+    print("P*(Dorb=Dst)  :", " ".join(f"{p:8.3g}" for p in p_med))
+    print("  16-84%      :", " ".join(f"{a:.2g}-{b:.2g}".rjust(8) for a, b in zip(p16, p84)))
+    print("P*(asymptotes):", " ".join(f"{p:8.3g}" for p in p_asym), f"| {path}")
+    print("D_orb/D_static at the largest P/tE (median):",
+          " ".join(f"{v:.2g}" for v in np.nanmedian((Do / Ds)[:, 1:, -1], axis=1)))
+    return xs, p_med
 
 
 def crossover_diagnostic(rows, outdir, xi_show=(0.003, 0.01, 0.03, 0.1)):

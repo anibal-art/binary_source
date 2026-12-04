@@ -2068,10 +2068,10 @@ EXPANSION_FROZEN_PTE = 3000.0      # frozen orbit: largest P/tE of the maps
 def expansion_cases_figure():
     """
     Top: source-plane tracks of the two stars, the barycentre and the light centroid
-    (vertical axis stretched). Bottom: BSPL - best PSPL for the pair (black) and for the
-    same pair with a frozen orbit (P/tE = EXPANSION_FROZEN_PTE, same xi_rel and
-    orientation; vermilion), and their difference, the contribution of orbital motion
-    (blue). Same criterion as the terms map: D / D_static > sqrt(2) -> orbital motion.
+    (vertical axis stretched). Bottom: BSPL - best PSPL (black); the best static
+    configuration of the same pair (q_f and projected separation fixed) minus its best
+    PSPL, the binary-source part (vermilion); and BSPL minus that static pair, the part
+    only orbital motion produces (blue). Same quantities as the frontier D_orb = D_static.
     """
     import os
     import sys
@@ -2092,16 +2092,24 @@ def expansion_cases_figure():
                           left=0.085, right=0.985, bottom=0.09, top=0.86)
     lines = [f"# pair q_M={qm:g} q_f={qf:g} B={B:.3f} eta={eta:.3f} xi_rel={EXPANSION_CASES_XI:g}"
              f" centroid impact parameter {PHOTOCENTER_U0}",
-             "# case P/tE D D_static D/D_static"]
-    # frozen orbit: same xi_rel and orientation, so the same configuration at t0 in
-    # every column; computed once
-    st = centroid_case(dict(c, P_over_tE=EXPANSION_FROZEN_PTE), EXPANSION_CASES_XI)
-    res_st, D_st = st["A"] - st["A_fit"], st["D"]
+             "# case P/tE D D_orb D_static D_orb/D_static"]
+    sys.path.insert(0, str(REPO / "binary_source"))
+    from degeneracy_fit import (frozen_static_pair, fit_static_pair, compute_D_metric,
+                                intrinsic_magnification_objective, pspl_magnification)
     for j, P in enumerate(EXPANSION_CASES_P):
         c["P_over_tE"] = P
         out = centroid_case(c, EXPANSION_CASES_XI)
-        assert np.allclose(out["t"], st["t"])
         res = out["A"] - out["A_fit"]
+        t_ = out["t"]
+        x_fr, s_sep = frozen_static_pair(t_, T0_TRUE, TE_TRUE, out["source1_x"],
+                                         out["source1_y"], out["source2_x"], out["source2_y"])
+        x_sp, A_sp = fit_static_pair(t_, out["A"], x_fr, s_sep, qf)
+        r_sp = so.minimize(intrinsic_magnification_objective, x0=x_sp[:3], args=(t_, A_sp),
+                           method="Nelder-Mead",
+                           options=dict(maxiter=20000, xatol=1e-10, fatol=1e-12))
+        res_st = A_sp - pspl_magnification(t_, *r_sp.x)
+        D_st = compute_D_metric(t_, A_sp, A_sp - res_st)
+        D_orb = compute_D_metric(t_, out["A"], A_sp)
         tau = (out["t"] - T0_TRUE) / TE_TRUE
         # tracks in (tau, beta): pyLIMA returns the sources as minus the lens track,
         # source_x = -tau_i and source_y = -beta_i (alpha = 0), so both are negated
@@ -2138,21 +2146,21 @@ def expansion_cases_figure():
         ax = fig.add_subplot(gs[1, j])
         ax.plot(tau, res, color="black", lw=1.1, label="BSPL $-$ PSPL")
         ax.plot(tau, res_st, color=C_VERMILION, lw=1.0, ls="--",
-                label="same pair, frozen orbit (static binary)")
-        ax.plot(tau, res - res_st, color=C_BLUE, lw=1.0,
-                label="difference (orbital motion)")
+                label="static pair $-$ PSPL (binary source)")
+        ax.plot(tau, out["A"] - A_sp, color=C_BLUE, lw=1.0,
+                label="BSPL $-$ static pair (orbital motion)")
         ax.axhline(0.0, color="0.75", lw=0.5)
         ax.set_xlim(-METRIC_WINDOW_TE, METRIC_WINDOW_TE)
         ax.set_xlabel(r"$(t-t_0)/t_E$")
         if j == 0:
             ax.set_ylabel(r"$A - A_{\rm PSPL}$")
-        ratio = out["D"] / D_st
+        ratio = D_orb / D_st
         for k, (txt, col) in enumerate(((rf"$D={sci(out['D'])}$", "black"),
-                                        (rf"$D_{{\rm static}}={sci(D_st)}$", C_VERMILION),
-                                        (rf"$D/D_{{\rm static}}={ratio:.2g}$", "black"))):
+                                        (rf"$D_{{\rm orb}}={sci(D_orb)}$", C_BLUE),
+                                        (rf"$D_{{\rm static}}={sci(D_st)}$", C_VERMILION))):
             ax.text(0.97, 0.96 - 0.075 * k, txt, transform=ax.transAxes,
                     ha="right", va="top", fontsize=6.5, color=col)
-        lines.append(f"{j + 1} {P:g} {out['D']:.4g} {D_st:.4g} {ratio:.4g}")
+        lines.append(f"{j + 1} {P:g} {out['D']:.4g} {D_orb:.4g} {D_st:.4g} {ratio:.4g}")
         print(lines[-1], flush=True)
     h1, l1 = axt.get_legend_handles_labels()
     h2, l2 = ax.get_legend_handles_labels()

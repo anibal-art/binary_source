@@ -178,6 +178,19 @@ def static_pair_objective(x, t, A_truth, s, qflux, weight=None):
 STATIC_PAIR_N_ANGLES = 8
 
 
+def frozen_static_pair(t, t0_true, tE_true, s1x, s1y, s2x, s2y):
+    """
+    Configuration of the pair at t0 from pyLIMA's sources_trajectory: (t0, u0, tE, a)
+    of star 1 for static_pair_magnification and the projected separation s.
+    pyLIMA returns the sources as minus the lens track, (tau, beta) = -(x, y).
+    """
+    i0 = int(np.argmin(np.abs(np.asarray(t) - t0_true)))
+    t1x, t1y = -s1x[i0], -s1y[i0]
+    dx, dy = -s2x[i0] - t1x, -s2y[i0] - t1y
+    return (np.array([t0_true - tE_true * t1x, t1y, tE_true, np.arctan2(dy, dx)]),
+            float(np.hypot(dx, dy)))
+
+
 def fit_static_pair(t, A_truth, x_frozen, s, qflux, weight=None,
                     n_angles=STATIC_PAIR_N_ANGLES):
     """
@@ -1364,13 +1377,9 @@ def run_grid_and_save_npz_kepler(
                 traj = model_xal.sources_trajectory(
                     ev.telescopes[0], py_params_xal, data_type="photometry")
                 s1x, s1y, s2x, s2y = (np.asarray(v, dtype=float) for v in traj[:4])
-                i0 = int(np.argmin(np.abs(t - t0_true)))
-                # (tau, beta) = -(source_x, source_y) in pyLIMA
-                t1x, t1y = -s1x[i0], -s1y[i0]
-                dx, dy = -s2x[i0] - t1x, -s2y[i0] - t1y
-                s_sep = float(np.hypot(dx, dy))
-                a0 = float(np.arctan2(dy, dx))
-                x_frozen = np.array([t0_true - tE_true * t1x, t1y, tE_true, a0])
+                x_frozen, s_sep = frozen_static_pair(t, t0_true, tE_true,
+                                                     s1x, s1y, s2x, s2y)
+                a0 = x_frozen[3]
                 x_sp, A_sp = fit_static_pair(t, A_truth, x_frozen, s_sep, qflux_true,
                                              weight=weight)
                 D_ORB[j_P] = compute_D_metric(t=t, A_truth=A_truth, A_fit=A_sp,

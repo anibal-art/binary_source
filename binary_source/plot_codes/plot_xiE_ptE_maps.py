@@ -287,6 +287,10 @@ def main():
                     help="numbered marks (xi_rel:P/tE) on the panel of --terms-marks-q")
     ap.add_argument("--terms-marks-q", type=float, nargs=2, default=None,
                     metavar=("QM", "QF"))
+    ap.add_argument("--frontier-figure", nargs="+", default=None, metavar="SUMMARY",
+                    help="figure of P*(xi_rel) from D_orb = D_static_pair, panels per u0")
+    ap.add_argument("--frontier-diagnostic", default=None, metavar="SUMMARY",
+                    help="D_orb(P) and D_static_pair(P) at a few xi_rel (one pair, --terms-u0)")
     ap.add_argument("--static-pair-frontier", nargs="+", default=None, metavar="SUMMARY",
                     help="P* from D_orb = D_static_pair (summaries run with --static-pair)")
     ap.add_argument("--crossover-compare", nargs="+", default=None, metavar="SUMMARY",
@@ -299,6 +303,14 @@ def main():
                     help="lighter shade for D below this value; 0 = none "
                          f"(Roman D_det at u0 = 0.3: {TERMS_D_THRESHOLD:g})")
     args = ap.parse_args()
+    if args.frontier_figure or args.frontier_diagnostic:
+        apply_paper_style(usetex=not args.no_usetex)
+        if args.frontier_figure:
+            print("saved:", *frontier_figure(args.frontier_figure, args.out))
+        if args.frontier_diagnostic:
+            print("saved:", *frontier_diagnostic(args.frontier_diagnostic, args.out,
+                                                 u0=args.terms_u0))
+        return
     if args.static_pair_frontier:
         for path in args.static_pair_frontier:
             static_pair_frontier(path, u0=args.terms_u0)
@@ -438,14 +450,12 @@ def crossover_compare(paths, u0=0.3):
                   f"{np.nanmax(r):.3f}]")
 
 
-def static_pair_frontier(path, u0=0.3):
+def static_pair_pstar(S, k):
     """
     P*/tE where D_orb = D_static_pair (first downward crossing of their ratio, log-log
-    interpolation in P), per orientation; median over the random orientations. Printed
-    next to P* from the crossing of the asymptotes of D(P).
+    interpolation in P) for each xi row and orientation of summary S at u0 index k.
+    Returns xi grid, P* (xi, geometry), D_orb and D_static_pair (xi, geometry, P).
     """
-    S = np.load(path, allow_pickle=False)
-    k = int(np.argmin(np.abs(np.log(S["u0"] / u0))))
     xs = S["xi_rel"] if "xi_rel" in S.files else S["xi_E"]
     pte = S["P_over_tE"]
     Do, Ds = S["D_orb_all"][k], S["D_static_pair_all"][k]       # (xi, geo, P)
@@ -461,6 +471,15 @@ def static_pair_frontier(path, u0=0.3):
             if len(j):
                 j = j[0]
                 pst[i, g] = 10.0 ** (lp[j] + (lp[j + 1] - lp[j]) * r[j] / (r[j] - r[j + 1]))
+    return xs, pst, Do, Ds
+
+
+def static_pair_frontier(path, u0=0.3):
+    """Prints P*(xi_rel) from D_orb = D_static_pair next to the asymptote crossing."""
+    S = np.load(path, allow_pickle=False)
+    k = int(np.argmin(np.abs(np.log(S["u0"] / u0))))
+    xs, pst, Do, Ds = static_pair_pstar(S, k)
+    pte = S["P_over_tE"]
     p_med = np.nanmedian(pst[:, 1:], axis=1)
     p16, p84 = np.nanpercentile(pst[:, 1:], [16, 84], axis=1)
     p_asym, _ = crossover_period(pte, np.nanmedian(S["D_all"][k][:, 1:], axis=1))
@@ -471,6 +490,99 @@ def static_pair_frontier(path, u0=0.3):
     print("D_orb/D_static at the largest P/tE (median):",
           " ".join(f"{v:.2g}" for v in np.nanmedian((Do / Ds)[:, 1:, -1], axis=1)))
     return xs, p_med
+
+
+FRONTIER_SLOPE = -0.5        # guide: orbital part ~ xi_rel, static part ~ xi_rel^2
+
+
+def frontier_figure(paths, outdir, u0_values=(0.01, 0.3, 1.0)):
+    """
+    P*/tE (D_orb = D_static_pair) against xi_rel: one panel per u0, one curve per pair
+    (median over random orientations, 16-84% band), with a xi^-1/2 guide.
+    """
+    data = []
+    for path in paths:
+        S = np.load(path, allow_pickle=False)
+        data.append((S, float(S["q_mass_used"]), float(S["q_flux_used"])))
+    u0s = [u for u in u0_values
+           if any(np.min(np.abs(S["u0"] - u)) < 1e-9 for S, _, _ in data)]
+    n = len(u0s)
+    fig, axes = plt.subplots(1, n, figsize=(fig_width(1.0), 2.7), sharey=True,
+                             squeeze=False)
+    cols = plt.cm.viridis(np.linspace(0.05, 0.85, len(data)))
+    for c, u0 in enumerate(u0s):
+        ax = axes[0, c]
+        for (S, qm, qf), col in zip(data, cols):
+            k = int(np.argmin(np.abs(S["u0"] - u0)))
+            xs, pst, _, _ = static_pair_pstar(S, k)
+            med = np.nanmedian(pst[:, 1:], axis=1)
+            p16, p84 = np.nanpercentile(pst[:, 1:], [16, 84], axis=1)
+            B, eta = qm / (1 + qm), qf / (1 + qf)
+            ax.fill_between(xs, p16, p84, color=col, alpha=0.2, lw=0)
+            ax.plot(xs, med, "o-", color=col, ms=2.5, lw=LW_MAIN,
+                    label=rf"$({qm:g},{qf:g})$")
+            print(f"u0={u0:g} (q_M,q_f)=({qm:g},{qf:g}) |B-eta|={abs(B - eta):.3f} "
+                  f"eta(1-eta)={eta * (1 - eta):.3f} P*:",
+                  " ".join(f"{p:.3g}" for p in med))
+        xg = np.array([1.5e-3, 3e-2])
+        ax.plot(xg, 60.0 * (xg / xg[0]) ** FRONTIER_SLOPE, color="0.4", lw=LW_THIN,
+                ls="--")
+        ax.text(xg[-1], 60.0 * (xg[-1] / xg[0]) ** FRONTIER_SLOPE,
+                r"$\propto\xi_{\rm rel}^{-1/2}$", fontsize=FS_ANNOT - 2, color="0.3",
+                ha="left", va="center")
+        ax.set_xscale("log"); ax.set_yscale("log")
+        ax.set_xlabel(r"$\xi_{\rm rel}$")
+        ax.set_title(rf"$u_0={u0:g}$", fontsize=FS_ANNOT)
+        ax.tick_params(which="both", direction="in", top=True, right=True)
+        if c == 0:
+            ax.set_ylabel(r"$P_*/t_E$")
+    axes[0, -1].legend(title=r"$(q_M,q_f)$", fontsize=FS_ANNOT - 2,
+                       title_fontsize=FS_ANNOT - 2, frameon=False, loc="upper right")
+    fig.tight_layout()
+    out = save_figure(fig, os.path.join(outdir, "frontier_pstar_xirel"))
+    plt.close(fig)
+    return out
+
+
+def frontier_diagnostic(path, outdir, u0=0.3, xi_show=(0.002, 0.01, 0.06, 0.3)):
+    """
+    Median D_orb(P/tE) and D_static_pair(P/tE) at a few xi_rel for one pair, and the
+    crossing P* that separates the orbital and static regimes.
+    """
+    S = np.load(path, allow_pickle=False)
+    k = int(np.argmin(np.abs(np.log(S["u0"] / u0))))
+    xs, pst, Do, Ds = static_pair_pstar(S, k)
+    pte = S["P_over_tE"]
+    qm, qf = float(S["q_mass_used"]), float(S["q_flux_used"])
+    fig, ax = plt.subplots(figsize=(fig_width(0.5), 2.7))
+    cols = plt.cm.viridis(np.linspace(0.1, 0.85, len(xi_show)))
+    for x, col in zip(xi_show, cols):
+        i = int(np.argmin(np.abs(np.log(xs / x))))
+        do = np.nanmedian(Do[i, 1:], axis=0)
+        ds = np.nanmedian(Ds[i, 1:], axis=0)
+        ax.plot(pte, do, color=col, lw=LW_MAIN, label=rf"$\xi_{{\rm rel}}={xs[i]:.2g}$")
+        ax.plot(pte, ds, color=col, lw=LW_MAIN, ls="--")
+        p = np.nanmedian(pst[i, 1:])
+        if np.isfinite(p):
+            ax.plot(p, np.interp(np.log10(p), np.log10(pte), ds), "o", ms=4,
+                    mfc="white", mec=col, mew=0.8, zorder=5)
+    ax.set_xscale("log"); ax.set_yscale("log")
+    ax.set_xlabel(r"$P/t_E$")
+    ax.set_ylabel(r"$D$")
+    ax.set_title(rf"$(q_M,q_f)=({qm:g},{qf:g})$, $u_0={S['u0'][k]:g}$",
+                 fontsize=FS_ANNOT - 1)
+    ax.tick_params(which="both", direction="in", top=True, right=True)
+    h, l = ax.get_legend_handles_labels()
+    h += [plt.Line2D([], [], color="0.3", lw=LW_MAIN),
+          plt.Line2D([], [], color="0.3", lw=LW_MAIN, ls="--")]
+    l += [r"$D_{\rm orb}$", r"$D_{\rm static}$"]
+    ax.legend(h, l, fontsize=FS_ANNOT - 2.5, frameon=False, loc="lower left")
+    fig.tight_layout()
+    stem = os.path.join(outdir, f"frontier_diagnostic_qM{qm:g}_qf{qf:g}_u0_{S['u0'][k]:g}"
+                        .replace(".", "p"))
+    out = save_figure(fig, stem)
+    plt.close(fig)
+    return out
 
 
 def crossover_diagnostic(rows, outdir, xi_show=(0.003, 0.01, 0.03, 0.1)):

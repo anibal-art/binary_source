@@ -18,6 +18,10 @@ median |log10 D - log10 D_pred| over the cells where both are >= 1e-4.
 
 Inputs : summaries of scan_xiE_ptE.py --qM --qf (one per row, in row order)
          and the one-luminous summary with the same --u0 and --refine.
+Optional: --frontier, summaries of scan_xiE_ptE.py --static-pair (matched to the rows
+         by q_M, q_f): the transition period P* where D_orb = D_static
+         (plot_xiE_ptE_maps.static_pair_pstar), median over the random orientations
+         (vermilion) with the 16-84% spread among orientations (shaded).
 Usage:
     python binary_source/plot_codes/plot_xirel_ptE_two_luminous.py \
         --summaries S1.npz S2.npz S3.npz --one-luminous S0.npz
@@ -34,7 +38,7 @@ from matplotlib.lines import Line2D
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paper_style import (apply_paper_style, fig_width, panel_label, save_figure,  # noqa: E402
-                         D_LABEL, FS_ANNOT, LW_THIN)
+                         D_LABEL, FS_ANNOT, LW_THIN, C_VERMILION)
 import plot_xiE_ptE_maps as base  # noqa: E402
 
 D_FLOOR = 1e-4          # cells used in the printed comparison
@@ -68,6 +72,8 @@ def main():
                     help="one-luminous summary (same u0 and P/tE grid)")
     ap.add_argument("--out", default=os.path.join(os.path.expanduser("~"),
                                                   "binary_source", "figures", "current"))
+    ap.add_argument("--frontier", nargs="*", default=[],
+                    help="--static-pair summaries; P* = D_orb = D_static drawn per row")
     ap.add_argument("--no-usetex", action="store_true")
     args = ap.parse_args()
     apply_paper_style(usetex=not args.no_usetex)
@@ -89,6 +95,17 @@ def main():
         n_nan = int(np.isnan(S["D_all"]).sum())
         print(f"q_M={qm:g} q_f={qf:g}:", path, "| commit", S["code_commit"],
               "dirty", bool(S["code_dirty"]), f"| failed fits (NaN) {n_nan}")
+
+    frontier = {}
+    for path in args.frontier:
+        F = np.load(path, allow_pickle=False)
+        assert "D_orb_all" in F.files, f"{path}: no static-pair results"
+        assert np.allclose(F["u0"], u0s), f"{path}: u0 differs from the maps"
+        key = (round(float(F["q_mass_used"]), 6), round(float(F["q_flux_used"]), 6))
+        frontier[key] = F
+        print(f"frontier q_M={key[0]:g} q_f={key[1]:g}:", path, "| commit",
+              F["code_commit"], "dirty", bool(F["code_dirty"]),
+              "| orientations", F["D_orb_all"].shape[2] - 1)
 
     nr, nc = len(rows), len(u0s)
     fig = plt.figure(figsize=(fig_width(1.0), 1.0 + 2.15 * nr))
@@ -120,6 +137,22 @@ def main():
             else:
                 print(f"  q_M={qm:g} q_f={qf:g} u0={u0:g}: |B-eta|={fac:.3f}, "
                       "no first-order prediction")
+            F = frontier.get((round(qm, 6), round(qf, 6)))
+            if F is not None:
+                xs, pst, _, _ = base.static_pair_pstar(F, k)
+                rand = pst[:, 1:]                      # geometry 0 is the reference one
+                ok = np.isfinite(rand).sum(axis=1) > 0
+                if ok.any():
+                    med = np.full(len(xs), np.nan)
+                    p16, p84 = med.copy(), med.copy()
+                    med[ok] = np.nanmedian(rand[ok], axis=1)
+                    p16[ok], p84[ok] = np.nanpercentile(rand[ok], [16, 84], axis=1)
+                    ax.fill_between(xs, p16, p84, color=C_VERMILION, alpha=0.30, lw=0,
+                                    zorder=12)
+                    ax.plot(xs, med, color=C_VERMILION, lw=1.4, marker="o", ms=2.5,
+                            zorder=13)
+                    print(f"  q_M={qm:g} q_f={qf:g} u0={u0:g}: P*/tE median "
+                          + " ".join(f"{v:.3g}" for v in med))
             if r == 0 and k == 0:
                 base.label_contours_avoiding(ax, cs, avoid_lines=avoid)
             if r == nr - 1:
@@ -136,9 +169,14 @@ def main():
     base.top_colorbar(fig, cax, pcm, D_LABEL)
     handles = [Line2D([], [], color="crimson", lw=1.2),
                Line2D([], [], color="white", lw=1.2, ls=":")]
-    leg = fig.legend(handles, ["two luminous sources",
-                               r"one luminous source at $\xi_E=|B-\eta|\,\xi_{\rm rel}$"],
-                     loc="lower center", ncol=2, fontsize=FS_ANNOT - 1, frameon=True,
+    labels = ["two luminous sources",
+              r"one luminous source at $\xi_E=|B-\eta|\,\xi_{\rm rel}$"]
+    if frontier:
+        handles.append(Line2D([], [], color=C_VERMILION, lw=1.4, marker="o", ms=2.5))
+        labels.append(r"$P_*$: $D_{\rm orb}=D_{\rm static}$")
+    leg = fig.legend(handles, labels,
+                     loc="lower center", ncol=len(handles), fontsize=FS_ANNOT - 1,
+                     frameon=True,
                      bbox_to_anchor=(0.5, top + 0.03 / (1.0 + 2.15 * nr)),
                      facecolor="0.3", labelcolor="white", edgecolor="none")
     leg.set_zorder(40)

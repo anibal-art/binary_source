@@ -128,18 +128,13 @@ def valid_npz(path, expected_P, weight_power=0.0, static_pair=False):
         return False
 
 
-def worker(task):
-    i_u0, u0, i_xi, xi, i_geo, (theta, phi, inc), pte, (q_m, q_f), directory, *opt = task
-    window_te, weight_power, static_pair = (tuple(opt) + (False,))[:3] if opt else (
-        WINDOW_TE, 0.0, False)
-    out = outfile_for(directory, i_u0, i_xi, i_geo)
-    P_grid = np.asarray(pte) * TE
-    if valid_npz(out, P_grid, weight_power, static_pair):
-        return "skip"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    run_grid_and_save_npz_kepler(
-        out_npz_path=str(out),
-        t=time_grid(window_te),
+def grid_kwargs(u0, xi, geom, pte, q_pair, window_te=WINDOW_TE, weight_power=0.0,
+                static_pair=False, t=None, store_curves=False):
+    """Arguments of run_grid_and_save_npz_kepler for one (u0, xi, orientation) task."""
+    theta, phi, inc = geom
+    q_m, q_f = q_pair
+    return dict(
+        t=time_grid(window_te) if t is None else np.asarray(t, dtype=float),
         t0_true=T0,
         u0_true=float(u0),
         tE_true=TE,
@@ -150,17 +145,31 @@ def worker(task):
         M1_Msun=M1 if q_f == 0.0 else 1.0,
         M2_Msun=M2 if q_f == 0.0 else float(q_m),
         rEhat_AU=REHAT_AU,
-        P_grid=P_grid,
+        P_grid=np.asarray(pte) * TE,
         msource_true=MSOURCE,
         mtotal_true=MTOTAL,
         override_xiE=(float(xi) * (1.0 + Q_M) / Q_M if q_f == 0.0   # xi_E -> xi_rel
                       else float(xi)),                              # grid is xi_rel
         set_flux_from_truth_photometry=True,
         rms_on_magnification=True,
-        store_curves=False,
+        store_curves=bool(store_curves),
         weight_power=float(weight_power),
         static_pair_fit=bool(static_pair),
     )
+
+
+def worker(task):
+    i_u0, u0, i_xi, xi, i_geo, geom, pte, q_pair, directory, *opt = task
+    window_te, weight_power, static_pair = (tuple(opt) + (False,))[:3] if opt else (
+        WINDOW_TE, 0.0, False)
+    out = outfile_for(directory, i_u0, i_xi, i_geo)
+    P_grid = np.asarray(pte) * TE
+    if valid_npz(out, P_grid, weight_power, static_pair):
+        return "skip"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    run_grid_and_save_npz_kepler(
+        out_npz_path=str(out),
+        **grid_kwargs(u0, xi, geom, pte, q_pair, window_te, weight_power, static_pair))
     return "done"
 
 

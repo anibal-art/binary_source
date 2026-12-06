@@ -92,12 +92,31 @@ SMOKE = dict(u0=np.array([0.1]), xi=np.logspace(-2, 0, 3),
 OUTPUT_NAME = "xiE_ptE_maps"
 
 
-def geometries(n_random, seed=GEOMETRY_SEED):
-    """Rows (theta, phi, i). Row 0 is the main-text reference geometry."""
-    rng = np.random.default_rng(seed)
-    theta = rng.uniform(0.0, 2.0 * np.pi, n_random)
-    phi = rng.uniform(0.0, 2.0 * np.pi, n_random)
-    inc = np.arcsin(rng.uniform(-1.0, 1.0, n_random))
+def geometries(n_random, seed=GEOMETRY_SEED, method="random"):
+    """
+    Rows (theta, phi, i). Row 0 is the main-text reference geometry.
+    random: theta, phi uniform in [0, 2pi), sin i uniform in [-1, 1].
+    sobol : scrambled Sobol sequence in the reduced domain theta in [0, pi/2),
+            phi in [0, 2pi), sin i in [-1, 1]; (theta + pi, phi + pi) is the same
+            orbit and (-theta, pi - phi) its mirror image traversed backwards in time,
+            with the same D, D_ORB, D_STATIC_PAIR, DTE and DU0
+            (validation/check_orientation_symmetry.py).
+    """
+    if method == "sobol":
+        from scipy.stats import qmc
+        sampler = qmc.Sobol(d=3, scramble=True, seed=seed)
+        m = int(round(np.log2(n_random)))
+        u = sampler.random_base2(m) if 2 ** m == n_random else sampler.random(n_random)
+        theta = 0.5 * np.pi * u[:, 0]
+        phi = 2.0 * np.pi * u[:, 1]
+        inc = np.arcsin(2.0 * u[:, 2] - 1.0)
+    elif method == "random":
+        rng = np.random.default_rng(seed)
+        theta = rng.uniform(0.0, 2.0 * np.pi, n_random)
+        phi = rng.uniform(0.0, 2.0 * np.pi, n_random)
+        inc = np.arcsin(rng.uniform(-1.0, 1.0, n_random))
+    else:
+        raise ValueError(f"unknown orientation method {method!r}")
     ref = np.array([[0.0, 0.0, np.pi / 2.0]])
     return np.vstack([ref, np.c_[theta, phi, inc]])
 
@@ -281,8 +300,15 @@ def main():
                     help="also fit the best static configuration of the true pair "
                          "(D_ORB, D_STATIC_PAIR)")
     ap.add_argument("--n-geo", type=int, default=N_GEOMETRIES,
-                    help="number of random orientations (same seed: the first n)")
+                    help="number of orientations (random: the first n of the 24)")
+    ap.add_argument("--orientations", choices=("random", "sobol"), default="random",
+                    help="random (default) or a scrambled Sobol sequence in the reduced "
+                         "domain of orientations (directory tag _sobol)")
+    ap.add_argument("--shard", type=int, nargs=2, default=None, metavar=("K", "N"),
+                    help="run only tasks K, K+N, ...; then --summarize once")
     args = ap.parse_args()
+    if args.shard and not 0 <= args.shard[0] < args.shard[1]:
+        ap.error("--shard K N requires 0 <= K < N")
     if (args.qM is None) != (args.qf == 0.0):
         ap.error("--qM and --qf > 0 must be given together")
     if args.qf > 0.0 and not args.u0:
@@ -294,7 +320,8 @@ def main():
         directory = final_output_dir(OUTPUT_NAME + "_smoke")
     elif args.u0:
         u0s, xis, ptes, geo = (np.array(args.u0, dtype=float), XI_E_GRID, PTE_GRID,
-                               geometries(N_GEOMETRIES))
+                               geometries(N_GEOMETRIES) if args.orientations == "random"
+                               else geometries(args.n_geo, method=args.orientations))
         tag = "_".join(f"{u:g}".replace(".", "p") for u in u0s)
         if args.refine > 1:
             k = args.refine
@@ -310,8 +337,11 @@ def main():
             xis = xis[::args.xi_step]
             tag += f"_xs{args.xi_step}"
         if args.n_geo != N_GEOMETRIES:
-            geo = geo[:args.n_geo + 1]
+            if args.orientations == "random":
+                geo = geo[:args.n_geo + 1]
             tag += f"_g{args.n_geo}"
+        if args.orientations != "random":
+            tag += f"_{args.orientations}"
         if args.window_te != WINDOW_TE or args.weight_power != 0.0:
             tag += f"_w{args.window_te:g}_p{args.weight_power:g}".replace(".", "p")
         if args.static_pair:
@@ -331,6 +361,10 @@ def main():
     tasks = build_tasks(u0s, xis, ptes, geo, directory, q_pair,
                         window_te=args.window_te, weight_power=args.weight_power,
                         static_pair=args.static_pair)
+    if args.shard:
+        k_sh, n_sh = args.shard
+        tasks = tasks[k_sh::n_sh]
+        print(f"shard    : {k_sh} of {n_sh} ({len(tasks)} tasks)")
     print(f"output   : {directory}")
     xi_name = ("xi_E" if q_pair[1] == 0.0
                else f"xi_rel (q_M={q_pair[0]:g}, q_f={q_pair[1]:g})")
@@ -356,6 +390,10 @@ def main():
         return
 
     run(tasks, args.workers)
+    if args.shard:
+        print("shard finished; run once with --summarize (same arguments, no --shard) "
+              "when all shards are done")
+        return
     summarize(u0s, xis, ptes, geo, directory, q_pair)
 
 

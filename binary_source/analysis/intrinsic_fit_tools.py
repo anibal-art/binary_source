@@ -28,44 +28,6 @@ def plain(x):
     )
 
 
-def pspl_magnification(
-    t,
-    t0,
-    u0,
-    tE,
-):
-    t = np.asarray(
-        t,
-        dtype=float,
-    )
-
-    tau = (
-        (t - float(t0))
-        / float(tE)
-    )
-
-    u = np.sqrt(
-        float(u0)**2
-        + tau**2
-    )
-
-    u = np.maximum(
-        u,
-        1.0e-12,
-    )
-
-    return (
-        (u**2 + 2.0)
-        /
-        (
-            u
-            * np.sqrt(
-                u**2 + 4.0
-            )
-        )
-    )
-
-
 def profile_flux(
     A,
     flux,

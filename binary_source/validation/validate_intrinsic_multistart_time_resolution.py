@@ -39,6 +39,9 @@ from scipy.optimize import minimize
 
 ROOT = Path(__file__).resolve().parents[2]
 
+if str(ROOT / "binary_source") not in sys.path:         # degeneracy_fit, functions_aux
+    sys.path.insert(0, str(ROOT / "binary_source"))
+
 if str(ROOT) not in sys.path:
     sys.path.insert(
         0,
@@ -158,56 +161,14 @@ def pspl_magnification(
     tE,
 ):
     """
-    Standard point-source point-lens magnification.
+    PSPL magnification from pyLIMA, through degeneracy_fit.pspl_magnification.
+    The sign of u0 does not enter; NaN for invalid parameters.
     """
-
-    t = np.asarray(
-        t,
-        dtype=float,
-    )
-
-    t0 = float(t0)
-    u0 = float(u0)
-    tE = float(tE)
-
-    if (
-        not np.isfinite(t0)
-        or not np.isfinite(u0)
-        or not np.isfinite(tE)
-        or tE <= 0.0
-    ):
-        return np.full_like(
-            t,
-            np.nan,
-            dtype=float,
-        )
-
-    tau = (
-        (t - t0)
-        / tE
-    )
-
-    u = np.sqrt(
-        u0**2
-        + tau**2
-    )
-
-    # Avoid a numerical singularity at exactly u=0.
-    u = np.maximum(
-        u,
-        1.0e-15,
-    )
-
-    return (
-        (u**2 + 2.0)
-        /
-        (
-            u
-            * np.sqrt(
-                u**2 + 4.0
-            )
-        )
-    )
+    from degeneracy_fit import pspl_magnification as _pspl
+    A = _pspl(t, float(t0), abs(float(u0)), float(tE))
+    if A is None:
+        return np.full_like(np.asarray(t, dtype=float), np.nan, dtype=float)
+    return A
 
 
 def intrinsic_objective(

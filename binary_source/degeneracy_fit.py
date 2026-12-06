@@ -86,6 +86,58 @@ def _get_git_state():
 CODE_COMMIT, CODE_DIRTY = _get_git_state()
 
 
+# ============================================================
+# pyLIMA models on a fixed time grid
+# ============================================================
+
+_PYLIMA_MODELS = {}
+
+
+def pylima_vector(model, values):
+    """
+    pyLIMA parameter vector, in the order of model.model_dictionnary, from a dict with
+    the model parameters (t0, u0, tE, delta_t0, ...) and q_flux, fsource, ftotal (band
+    suffixes are matched by prefix; fsource = ftotal = 1 if absent, since the
+    magnification does not depend on the fluxes).
+    """
+    names = sorted(model.model_dictionnary, key=model.model_dictionnary.get)
+    out = []
+    for n in names:
+        if n in values:
+            out.append(values[n])
+        elif n.startswith("q_flux"):
+            out.append(values["q_flux"])
+        elif n.startswith("fsource"):
+            out.append(values.get("fsource", 1.0))
+        elif n.startswith("ftotal"):
+            out.append(values.get("ftotal", 1.0))
+        else:
+            raise KeyError(f"no value for pyLIMA parameter {n}")
+    return np.asarray(out, dtype=float)
+
+
+def pylima_model(t, double_source="None"):
+    """pyLIMA PSPL model (no parallax) on the epochs t; one model per time grid."""
+    t = np.asarray(t, dtype=float)
+    key = (double_source, t.size, float(t[0]), float(t[-1]))
+    hit = _PYLIMA_MODELS.get(key)
+    if hit is not None and np.array_equal(hit[0], t):
+        return hit[1]
+    ev = build_sim_event(t, mag0=19.0, emag=1.0e-9, filt="G")
+    model = PSPL_model.PSPLmodel(ev, parallax=["None", 0.0],
+                                 double_source=[double_source, float(t[0])])
+    model.define_model_parameters()
+    _PYLIMA_MODELS[key] = (t.copy(), model)
+    return model
+
+
+def pylima_magnification(model, values):
+    """pyLIMA magnification A1 + q A2 of the model (A for a single source)."""
+    py = model.compute_pyLIMA_parameters(pylima_vector(model, values))
+    A = model.model_magnification(model.event.telescopes[0], py)
+    return np.asarray(getattr(A, "value", A), dtype=float)
+
+
 def pspl_magnification(
     t,
     t0,
@@ -93,30 +145,9 @@ def pspl_magnification(
     tE,
 ):
     """
-    Standard PSPL magnification.
-
-    Parameters
-    ----------
-    t : array-like
-        Times.
-    t0 : float
-        Time of closest approach.
-    u0 : float
-        Impact parameter.
-    tE : float
-        Einstein timescale.
-
-    Returns
-    -------
-    A : ndarray
-        PSPL magnification.
+    PSPL magnification from pyLIMA (PSPLmodel without parallax or second source).
+    Returns None for non-finite parameters, tE <= 0 or u0 < 0.
     """
-
-    t = np.asarray(
-        t,
-        dtype=float,
-    )
-
     if (
         not np.isfinite(t0)
         or not np.isfinite(u0)
@@ -125,40 +156,22 @@ def pspl_magnification(
         or u0 < 0.0
     ):
         return None
-
-    tau = (
-        t - t0
-    ) / tE
-
-    u = np.sqrt(
-        u0**2
-        + tau**2
-    )
-
-    A = (
-        u**2 + 2.0
-    ) / (
-        u
-        * np.sqrt(
-            u**2 + 4.0
-        )
-    )
-
-    return A
+    return pylima_magnification(pylima_model(t, "None"),
+                                dict(t0=t0, u0=u0, tE=tE))
 
 
 def static_pair_magnification(t, t0, u0, tE, s, a, qflux):
     """
-    Static binary source: star 1 on (tau, u0), tau = (t - t0)/tE; star 2 displaced by
-    s (cos a, sin a) in (tau, beta); A = (A1 + q A2) / (1 + q). Same as pyLIMA's
-    double_source "Static" with delta_t0 = -tE s cos a and delta_u0 = s sin a.
+    Static binary source from pyLIMA (double_source "Static"): star 1 at (tau, u0),
+    star 2 displaced by s (cos a, sin a) in (tau, beta), i.e. delta_t0 = -tE s cos a
+    and delta_u0 = s sin a. Returns (A1 + q A2)/(1 + q), the normalization of the
+    true light curves.
     """
-    tau = (np.asarray(t, dtype=float) - t0) / tE
-    u1 = np.hypot(tau, u0)
-    u2 = np.hypot(tau + s * np.cos(a), u0 + s * np.sin(a))
-    A1 = (u1**2 + 2.0) / (u1 * np.sqrt(u1**2 + 4.0))
-    A2 = (u2**2 + 2.0) / (u2 * np.sqrt(u2**2 + 4.0))
-    return (A1 + qflux * A2) / (1.0 + qflux)
+    A = pylima_magnification(
+        pylima_model(t, "Static"),
+        dict(t0=t0, u0=u0, tE=tE, delta_t0=-tE * s * np.cos(a),
+             delta_u0=s * np.sin(a), q_flux=qflux))
+    return A / (1.0 + qflux)
 
 
 def static_pair_objective(x, t, A_truth, s, qflux, weight=None):

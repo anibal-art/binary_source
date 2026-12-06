@@ -46,6 +46,7 @@ from pathlib import Path
 from fractions import Fraction
 
 import argparse
+import sys
 import csv
 from concurrent.futures import ProcessPoolExecutor
 
@@ -66,6 +67,8 @@ from pyLIMA.simulations import simulator
 # =============================================================================
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "binary_source"))        # functions_aux, degeneracy_fit
+from functions_aux import build_sim_event, mag_to_flux  # noqa: E402
 OUTDIR = REPO / "figures" / "figures_lightcurves"
 OUTDIR.mkdir(parents=True, exist_ok=True)
 
@@ -274,34 +277,6 @@ def set_paper_style():
 
 def _arr(x):
     return np.asarray(getattr(x, "value", x), dtype=float)
-
-
-def mag_to_flux(mag_value, zp=0.0):
-    return 10.0 ** (-0.4 * (mag_value - zp))
-
-
-def build_sim_event(t, mag0=19.0, emag=1.0e-9, filt="G"):
-    ev = event.Event()
-    ev.name = "Simulated"
-    ev.ra = 170
-    ev.dec = -70
-
-    lc = np.c_[
-        t,
-        np.full_like(t, mag0),
-        np.full_like(t, emag),
-    ]
-
-    tel = telescopes.Telescope(
-        name="Simulation",
-        camera_filter=filt,
-        lightcurve=lc.astype(float),
-        lightcurve_names=["time", "mag", "err_mag"],
-        lightcurve_units=["JD", "mag", "mag"],
-        location="Earth",
-    )
-    ev.telescopes.append(tel)
-    return ev
 
 
 # =============================================================================
@@ -1786,7 +1761,7 @@ def centroid_case(c, xi_rel, n_points=N_POINTS):
     lens. pyLIMA's (t0, u0) belong to star 1, so u0 of star 1 is corrected iteratively.
     Adds A_ph = A(|u_ph|), the centroid track and the corrected u0 of star 1.
     """
-    from binary_source.analysis.intrinsic_fit_tools import pspl_magnification
+    from pyLIMA.magnification.magnification_PSPL import magnification_PSPL
     th, ph, la = PHOTOCENTER_ORIENT
     qf = c["q_flux"]
     u0_star1 = PHOTOCENTER_U0
@@ -1801,8 +1776,9 @@ def centroid_case(c, xi_rel, n_points=N_POINTS):
         if abs(uph_min - PHOTOCENTER_U0) < 1.0e-4:
             break
         u0_star1 += PHOTOCENTER_U0 - uph_min
-    # point-lens magnification at |u_ph|: pspl_magnification with t0 = u0 = 0, tE = 1
-    out["A_ph"] = pspl_magnification(np.hypot(xph, yph), 0.0, 0.0, 1.0)
+    # point-lens magnification at |u_ph| (pyLIMA)
+    u_ph = np.hypot(xph, yph)
+    out["A_ph"] = magnification_PSPL(u_ph, np.zeros_like(u_ph))
     out["x_ph"], out["y_ph"] = xph, yph
     out["u0_star1"], out["uph_min"] = u0_star1, uph_min
     return out
@@ -1922,7 +1898,7 @@ def expansion_terms(out, q_mass, q_flux):
     xi^T H xi = xi^2 [A'' cos^2(alpha) + (A'/u) sin^2(alpha)], alpha = angle(xi, u_ph);
     also A_cm = A(|u_cm|) on the straight barycentre track (an exact PSPL).
     """
-    from binary_source.analysis.intrinsic_fit_tools import pspl_magnification
+    from pyLIMA.magnification.magnification_PSPL import magnification_PSPL
     eta = q_flux / (1.0 + q_flux)
     x1, y1, x2, y2 = (out["source1_x"], out["source1_y"], out["source2_x"], out["source2_y"])
     xi_x, xi_y = x2 - x1, y2 - y1
@@ -1934,7 +1910,8 @@ def expansion_terms(out, q_mass, q_flux):
     T2 = 0.5 * eta * (1.0 - eta) * xi2 * (d2 * cos2 + d1 / u * (1.0 - cos2))
     xcm = (x1 + q_mass * x2) / (1.0 + q_mass)
     ycm = (y1 + q_mass * y2) / (1.0 + q_mass)
-    A_cm = pspl_magnification(np.hypot(xcm, ycm), 0.0, 0.0, 1.0)
+    u_cm = np.hypot(xcm, ycm)
+    A_cm = magnification_PSPL(u_cm, np.zeros_like(u_cm))
     return out["A_ph"], T2, A_cm
 
 
@@ -2244,7 +2221,7 @@ def bias_examples():
     import sys as _sys
     _sys.path.insert(0, str(Path(__file__).resolve().parent))
     import plot_xiE_ptE_maps as maps                                   # xi_family (Eq. 14)
-    from binary_source.analysis.intrinsic_fit_tools import pspl_magnification
+    from degeneracy_fit import pspl_magnification
     fig = plt.figure(figsize=(7.1, 5.2))
     outer = fig.add_gridspec(2, 2, hspace=0.12, wspace=0.22, left=0.08, right=0.985,
                              bottom=0.085, top=0.99)

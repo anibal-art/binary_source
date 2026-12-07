@@ -62,7 +62,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paper_style import (apply_paper_style, fig_width, heatmap, panel_label,  # noqa: E402
                          save_figure, d_norm, halo, place_contour_labels,
                          D_CMAP, D_LABEL, FS_ANNOT, LW_MAIN, LW_THIN,
-                         C_BLACK, C_BLUE, C_VERMILION)
+                         C_BLACK, C_BLUE, C_VERMILION, C_GREEN, C_PURPLE, C_ORANGE)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 YEAR_D = 365.25
@@ -509,7 +509,9 @@ def frontier_figure(paths, outdir, u0_values=(0.01, 0.3, 1.0), clean=False,
     """
     P*/tE (D_orb = D_static_pair) against xi_rel: one panel per u0, one curve per pair
     (median over random orientations, 16-84% band), with a xi^-1/2 guide.
-    clean=True: curves and bands cut at xi_rel <= u0, no markers, no guide.
+    clean=True: curves and bands cut at xi_rel <= u0, no markers, no guide; Okabe-Ito
+    colours, dashed for B = eta with one grey band (envelope of their 16-84%), legend
+    above the panels.
     """
     data = []
     for path in paths:
@@ -520,9 +522,12 @@ def frontier_figure(paths, outdir, u0_values=(0.01, 0.3, 1.0), clean=False,
     n = len(u0s)
     fig, axes = plt.subplots(1, n, figsize=(fig_width(min(1.0, 0.4 * n)), 2.7),
                              sharey=True, squeeze=False)
-    cols = plt.cm.viridis(np.linspace(0.05, 0.85, len(data)))
+    cols = ((C_VERMILION, C_BLUE, C_GREEN, C_PURPLE, C_ORANGE)[:len(data)] if clean
+            else plt.cm.viridis(np.linspace(0.05, 0.85, len(data))))
+    assert len(cols) == len(data), "more pairs than colours"
     for c, u0 in enumerate(u0s):
         ax = axes[0, c]
+        eq_band = None                       # (xs, lo, hi) over the B = eta pairs
         for (S, qm, qf), col in zip(data, cols):
             k = int(np.argmin(np.abs(S["u0"] - u0)))
             xs, pst, _, _ = static_pair_pstar(S, k)
@@ -530,12 +535,24 @@ def frontier_figure(paths, outdir, u0_values=(0.01, 0.3, 1.0), clean=False,
             p16, p84 = np.nanpercentile(pst[:, 1:], [16, 84], axis=1)
             B, eta = qm / (1 + qm), qf / (1 + qf)
             keep = xs <= u0 * (1 + 1e-9) if clean else np.ones(len(xs), bool)
-            ax.fill_between(xs[keep], p16[keep], p84[keep], color=col, alpha=0.2, lw=0)
-            ax.plot(xs[keep], med[keep], "-" if clean else "o-", color=col, ms=2.5,
+            equal = clean and abs(B - eta) < 1e-9
+            if equal:
+                if eq_band is None:
+                    eq_band = (xs[keep], p16[keep], p84[keep])
+                else:
+                    assert np.allclose(eq_band[0], xs[keep]), "B = eta pairs on different xi"
+                    eq_band = (eq_band[0], np.fmin(eq_band[1], p16[keep]),
+                               np.fmax(eq_band[2], p84[keep]))
+            else:
+                ax.fill_between(xs[keep], p16[keep], p84[keep], color=col, alpha=0.2, lw=0)
+            fmt = ("--" if equal else "-") if clean else "o-"
+            ax.plot(xs[keep], med[keep], fmt, color=col, ms=2.5,
                     lw=LW_MAIN, label=rf"$({qm:g},{qf:g})$")
             print(f"u0={u0:g} (q_M,q_f)=({qm:g},{qf:g}) |B-eta|={abs(B - eta):.3f} "
                   f"eta(1-eta)={eta * (1 - eta):.3f} P*:",
                   " ".join(f"{p:.3g}" for p in med))
+        if eq_band is not None:
+            ax.fill_between(*eq_band, color="0.5", alpha=0.2, lw=0)
         xg = np.array([1.5e-3, 3e-2])
         if not clean:
             ax.plot(xg, 60.0 * (xg / xg[0]) ** FRONTIER_SLOPE, color="0.4", lw=LW_THIN,
@@ -550,9 +567,16 @@ def frontier_figure(paths, outdir, u0_values=(0.01, 0.3, 1.0), clean=False,
         ax.tick_params(which="both", direction="in", top=True, right=True)
         if c == 0:
             ax.set_ylabel(r"$P_*/t_E$")
-    axes[0, -1].legend(title=r"$(q_M,q_f)$", fontsize=FS_ANNOT - 2,
-                       title_fontsize=FS_ANNOT - 2, frameon=False, loc="upper right")
-    fig.tight_layout()
+    if clean:
+        h, l = axes[0, 0].get_legend_handles_labels()
+        fig.legend(h, [r"$(q_M,q_f)=$" + l[0]] + l[1:], loc="upper center",
+                   ncol=len(h), fontsize=FS_ANNOT - 2, frameon=False,
+                   bbox_to_anchor=(0.5, 1.0))
+        fig.tight_layout(rect=(0, 0, 1, 0.90))
+    else:
+        axes[0, -1].legend(title=r"$(q_M,q_f)$", fontsize=FS_ANNOT - 2,
+                           title_fontsize=FS_ANNOT - 2, frameon=False, loc="upper right")
+        fig.tight_layout()
     out = save_figure(fig, os.path.join(outdir, name))
     plt.close(fig)
     return out

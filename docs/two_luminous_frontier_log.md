@@ -159,3 +159,18 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   (one sentence in the text).
 - Pending: the narrow features of the D = 1e-2 contour at xi_rel > u0 in panels
   (a)-(c) of the 4x3 (diagnostic of the per-orientation fits at those nodes).
+
+## 11. P* figure style and diagnostic of the contour features (2026-12-07)
+
+- `frontier_figure(clean=True)`: Okabe-Ito colours; dashed for the B = eta pairs, which
+  share one grey band (envelope of their 16-84%), since their P* coincide; one band per
+  pair for B != eta; legend above the panels (it covered the (0.5, 0.05) curve).
+- New `validation/check_map_spikes.py` (reads the summary only): failed fits and
+  isolated upward outliers along P per orientation, D[j] > 1.5 sqrt(D[j-1] D[j+1]),
+  over the whole map; median with and without outliers in a window. Windows checked,
+  pair (0.5, 0.05), `final_9d0d874ecdb9`: u0 = 0.3, xi_rel 0.3-1.5, P/tE 5-60 (main
+  figure, panel a); u0 = 1, xi_rel 1-3.5, P/tE 100-3000 (panel b); u0 = 0.01,
+  xi_rel 0.05-0.5, P/tE 2-15 (appendix, panel a). Results: pending.
+- The u0 = 0.01 map of (0.5, 0.05) moved a factor ~3 in xi_rel between the earlier
+  random orientations and the 32 Sobol ones (D = 1e-3 contour at xi ~ 0.006 -> 0.002):
+  the median there depends strongly on the orientation set.

@@ -207,5 +207,13 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
 - `plot_xiE_ptE_maps.reference_lines`; `bias_figure` (--biases, same output name):
   panel (b) fraction f from the barycentre line (0) to the tangent line (1) of the
   fitted tE and t0 against P/tE, cells with D < 1e-2; panel (c) fitted Delta tE/tE
-  against 1/|w| - 1 for P/tE >= 30, all v_orb. Results: pending (run on che).
+  against 1/|w| - 1 for P/tE >= 30, all v_orb. Results (commit 9cb59e4, one-luminous
+  summary final_52468b04987a, 24 random orientations, cells with D < 1e-2):
+  - median f_tE = 0.5 at P/tE ~ 2.0 (u0 = 0.3) and 4.0 (u0 = 1); for u0 = 0.01 already
+    0.80 at P/tE = 0.3 (the dominant part of the light curve is the peak, ~u0 tE).
+    f_t0 = 0.5 at P/tE ~ 1.2 and 3.2. f ~ 1 (within 5%) for P/tE >= 10 at all u0.
+  - P/tE >= 30 (221 000 cells, v_orb up to 0.59): |fit - tangent|/|tangent| median 0.2%,
+    84th percentile 2.6%, 91% within 5%.
+  - Figure: figures/release/PSPL_biases_one_luminous.{pdf,png} (replaces the first-order
+    version).
 - Fix: Line2D was not imported at module level in bias_figure (NameError); now plt.Line2D.

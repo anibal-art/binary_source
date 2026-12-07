@@ -194,3 +194,17 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   `D_xirel_ptE_two_luminous_main`, `D_xirel_ptE_two_luminous_appendix`,
   `frontier_pstar_xirel_clean` (pdf and png, from commit 0273303). The older
   `figures/release/D_xirel_ptE_two_luminous.*` (24 random orientations) is superseded.
+
+## 13. PSPL offsets without expansions (2026-12-07)
+
+- The first-order relations (Delta tE/tE ~ -v_par, Delta t0/tE ~ -u0 v_perp, Delta u0 at
+  second order) are replaced in the manuscript by two exact straight trajectories:
+  the barycentre line (Delta tE = 0) and the line tangent to the path of the luminous
+  star at t0 (orbital velocity at t0 added to the lens-source motion, as the observer
+  velocity in the geocentric frame of Gould 2004; same convention as Hu et al. 2024 for
+  xallarap): tE'/tE = 1/|w|, Delta t0/tE = -u0 w_y/|w|^2, u0'/u0 = |w_x|/|w|,
+  w = (1 + v_orb v_par, v_orb v_perp). Exact for a straight trajectory.
+- `plot_xiE_ptE_maps.reference_lines`; `bias_figure` (--biases, same output name):
+  panel (b) fraction f from the barycentre line (0) to the tangent line (1) of the
+  fitted tE and t0 against P/tE, cells with D < 1e-2; panel (c) fitted Delta tE/tE
+  against 1/|w| - 1 for P/tE >= 30, all v_orb. Results: pending (run on che).

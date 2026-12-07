@@ -99,6 +99,9 @@ BIAS_PTE_MIN = 10.0
 BIAS_CMAP = "magma"
 A_LINES = (1e-3, 1e-2, 1e-1)
 VORB_LABEL_PTE = 30.0    # all v_orb labels in Fig. 3a at the same P/tE, above their lines
+OFFSET_FLOOR = 1e-3        # |tangent - barycentre| below this: fraction f not computed
+OFFSET_PTE_TANGENT = 30.0  # panel (c): fits compared with the tangent line for P/tE >= this
+OFFSET_PTE_REPORT = (0.3, 1.0, 3.0, 10.0, 30.0, 100.0)
 
 PANEL_W = fig_width(0.48)          # same printed size as Fig. 2a
 PANEL_H = 2.75
@@ -915,6 +918,39 @@ def projected_unit_velocity(geometry):
     return ca * wx + sa * wy, -sa * wx + ca * wy
 
 
+def reference_lines(xi, pte, u0, geometry):
+    """
+    Exact PSPL parameters of two straight trajectories of the luminous star (one
+    luminous source, Eqs. 8-10 with t_xi = t0), as fractional offsets from the input
+    (t0, u0, tE); arrays (xi, orientation, P/tE). Rows of geometry: (alpha, phi, i).
+      barycentre: u_B(tau) = (tau, u0) - xi_E R(-alpha) s(t0); Delta tE = 0,
+                  Delta t0/tE = c_x, u0' = |u0 - c_y|, with c = xi_E R(-alpha) s(t0).
+      tangent:    u(tau) = (0, u0) + w tau, w = (1, 0) + v_orb (v_par, v_perp), the
+                  velocity of the star at t0 in units of theta_E/tE; tE' = tE/|w|,
+                  Delta t0/tE = -u0 w_y/|w|^2, u0' = u0 |w_x|/|w|.
+    """
+    geometry = np.asarray(geometry, float)
+    alpha, phi, inc = geometry[:, 0], geometry[:, 1], geometry[:, 2]
+    ca, sa = np.cos(alpha), np.sin(alpha)               # R(-alpha) = [[ca, sa], [-sa, ca]]
+    sx, sy = np.cos(phi), np.sin(inc) * np.sin(phi)     # s(t0), Omega = phi
+    cx, cy = ca * sx + sa * sy, -sa * sx + ca * sy
+    v_par, v_perp = projected_unit_velocity(geometry)
+    x = np.asarray(xi, float)[:, None, None]
+    vorb = 2.0 * np.pi * x / np.asarray(pte, float)[None, None, :]
+    wx = 1.0 + vorb * v_par[None, :, None]
+    wy = vorb * v_perp[None, :, None]
+    w = np.hypot(wx, wy)
+    shape = w.shape
+    return dict(
+        dtE_bar=np.zeros(shape),
+        dt0_bar=np.broadcast_to(x * cx[None, :, None], shape),
+        du0_bar=np.broadcast_to((np.abs(u0 - x * cy[None, :, None]) - u0) / u0, shape),
+        dtE_tan=1.0 / w - 1.0,
+        dt0_tan=-u0 * wy / w ** 2,
+        du0_tan=np.abs(wx) / w - 1.0,
+        vorb=np.broadcast_to(vorb, shape))
+
+
 def bias_cells(S, xi, pte, factor=1.0, d_max=BIAS_D_MAX, a_max=BIAS_A_MAX,
                pte_min=BIAS_PTE_MIN):
     """
@@ -997,59 +1033,95 @@ def bias_figure(S, outdir):
     cbar.ax.tick_params(which="both", direction="in", pad=1.5)
     cbar.set_label(r"median $|\Delta t_E|/t_E$", labelpad=3)
 
-    # (b) per-orientation medians against the first-order prediction (Eqs. 8-9)
-    v_par, v_perp = projected_unit_velocity(np.asarray(S["geometries"], float)[1:])
-    assert len(v_par) == n_geo, (len(v_par), n_geo)
-    rline = np.array([-1.1, 1.1])
-    ax_b.plot(rline, rline, color="0.5", lw=LW_THIN, ls="--", zorder=1)
-    spreads, rms = {}, {}
-    for key, pred, col, lab, mk in (
-            ("r_tE", -v_par, C_BLUE, r"$\Delta t_E/(t_E v_{\rm orb})$", "o"),
-            ("r_t0", -v_perp, C_VERMILION, r"$\Delta t_0/(t_E u_0 v_{\rm orb})$", "s")):
-        m, lo, hi, _ = orientation_medians(B[key], B["ok"])
-        ax_b.errorbar(pred, m, yerr=[m - lo, hi - m], fmt=mk, ms=3.0, color=col, mfc=col,
-                      elinewidth=0.6, capsize=0, zorder=3, label=lab)
-        spreads[key] = np.nanmax(hi - lo)
-        rms[key] = np.sqrt(np.nanmean((m - pred) ** 2))
-    ax_b.set_xlim(-1.1, 1.1); ax_b.set_ylim(-1.1, 1.1)
-    ax_b.set_xlabel(r"$-v_\parallel/v_{\rm orb}$, $-v_\perp/v_{\rm orb}$")
-    ax_b.set_ylabel(r"offset / $v_{\rm orb}$")
-    ax_b.legend(loc="upper left", fontsize=FS_ANNOT - 1.5, handlelength=1.4)
-    panel_label(ax_b, "b", x=0.88, y=0.12)
-
-    # (c) |Delta u0/u0| against A: second order
-    edges = np.logspace(np.log10(BIAS_A_MAX) - 3.0, np.log10(BIAS_A_MAX), 13)
-    mid = np.sqrt(edges[1:] * edges[:-1])
+    # (b) fraction of the way from the barycentre line (f = 0) to the line tangent to
+    # the path of the star at t0 (f = 1), for the fitted tE and t0, against P/tE
+    geo = np.asarray(S["geometries"], float)[1:]
+    assert geo.shape[0] == n_geo, (geo.shape, n_geo)
     colours = (C_BLACK, C_BLUE, C_VERMILION)
+    ax_b.axhline(0.0, color="0.5", lw=LW_THIN, ls=":", zorder=1)
+    ax_b.axhline(1.0, color="0.5", lw=LW_THIN, ls=":", zorder=1)
+    ax_b.text(pte[0] * 1.3, 1.03, "tangent at $t_0$", fontsize=FS_ANNOT - 2, color="0.35",
+              va="bottom")
+    ax_b.text(pte[0] * 1.3, 0.03, "barycentre", fontsize=FS_ANNOT - 2, color="0.35",
+              va="bottom")
+    tan_x, tan_y, tan_c, report = [], [], [], {}
     for iu, u0 in enumerate(u0s):
-        a = B["A"][iu][B["ok"][iu]]
-        v = B["du0"][iu][B["ok"][iu]]
-        y = np.full(len(mid), np.nan)
-        for j in range(len(mid)):
-            sel = (a >= edges[j]) & (a < edges[j + 1])
-            if sel.sum() >= 10:
-                y[j] = np.median(v[sel])
-        ax_c.plot(mid, y, "o-", ms=3.0, lw=LW_THIN, color=colours[iu % 3],
-                  label=rf"$u_0={u0:g}$")
-    ax_c.plot(mid, mid, color="0.5", lw=LW_THIN, ls=":", label=r"$\propto v_{\rm orb}$")
-    ref = np.nanmedian([np.nanmedian(B["du0"][iu][B["ok"][iu] & (B["A"][iu] > 0.03)])
-                        for iu in range(len(u0s))])
-    ax_c.plot(mid, ref * (mid / 0.05) ** 2, color="0.5", lw=LW_THIN, ls="--",
-              label=r"$\propto v_{\rm orb}^2$")
-    ax_c.set_xscale("log"); ax_c.set_yscale("log")
-    ax_c.set_xlabel(r"$v_{\rm orb} = 2\pi\,\xi_E\,t_E/P$")
-    ax_c.set_ylabel(r"median $|\Delta u_0|/u_0$")
-    ax_c.legend(loc="upper left", fontsize=FS_ANNOT - 1.5, handlelength=1.4)
-    panel_label(ax_c, "c", x=0.88, y=0.12)
+        R = reference_lines(xi, pte, float(u0), geo)
+        D = S["D_all"][iu, :, 1:, :]
+        good = np.isfinite(D) & (D < BIAS_D_MAX)
+        curves = {}
+        for key, meas in (("tE", S["dtE_over_tE_all"][iu, :, 1:, :]),
+                          ("t0", S["dt0_over_tE_all"][iu, :, 1:, :])):
+            den = R[f"d{key}_tan"] - R[f"d{key}_bar"]
+            ok = good & np.isfinite(meas) & (np.abs(den) >= OFFSET_FLOOR)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                f = (meas - R[f"d{key}_bar"]) / den
+            med, lo, hi = (np.full(len(pte), np.nan) for _ in range(3))
+            for j in range(len(pte)):
+                v = f[:, :, j][ok[:, :, j]]
+                if v.size >= 20:
+                    lo[j], med[j], hi[j] = np.percentile(v, [16, 50, 84])
+            curves[key] = (med, lo, hi)
+        col = colours[iu % 3]
+        med, lo, hi = curves["tE"]
+        ax_b.fill_between(pte, lo, hi, color=col, alpha=0.15, lw=0)
+        ax_b.plot(pte, med, color=col, lw=LW_MAIN, label=rf"$u_0={u0:g}$")
+        ax_b.plot(pte, curves["t0"][0], color=col, lw=LW_THIN, ls="--")
+        report[float(u0)] = curves
+        # (c) material: fitted against tangent-line tE at long periods
+        sel = good & np.isfinite(S["dtE_over_tE_all"][iu, :, 1:, :]) & \
+            (np.asarray(pte)[None, None, :] >= OFFSET_PTE_TANGENT)
+        tan_x.append(R["dtE_tan"][sel])
+        tan_y.append(S["dtE_over_tE_all"][iu, :, 1:, :][sel])
+        tan_c.append(np.full(int(sel.sum()), iu))
+        vmax = float(R["vorb"][sel].max()) if sel.any() else np.nan
+        print(f"offsets u0={u0:g}: cells with P/tE >= {OFFSET_PTE_TANGENT:g} and "
+              f"D < {BIAS_D_MAX:g}: {int(sel.sum())}, largest v_orb {vmax:.3g}")
+    ax_b.set_xscale("log")
+    ax_b.set_xlim(pte[0], pte[-1]); ax_b.set_ylim(-0.25, 1.25)
+    ax_b.set_xlabel(r"$P/t_E$")
+    ax_b.set_ylabel(r"fraction $f$")
+    h, l = ax_b.get_legend_handles_labels()
+    h += [Line2D([], [], color="0.3", lw=LW_MAIN), Line2D([], [], color="0.3", lw=LW_THIN,
+                                                          ls="--")]
+    l += [r"$t_E$", r"$t_0$"]
+    ax_b.legend(h, l, loc="center right", fontsize=FS_ANNOT - 2, handlelength=1.4)
+    panel_label(ax_b, "b", x=0.06, y=0.12)
 
-    print(f"biases: {int(B['ok'].sum())} first-order cells over {n_geo} orientations; "
-          f"largest 16-84 spread of a per-orientation median: r_tE {spreads['r_tE']:.3f}, "
-          f"r_t0 {spreads['r_t0']:.3f}; rms against the first-order prediction: "
-          f"r_tE {rms['r_tE']:.4f}, r_t0 {rms['r_t0']:.4f}")
-    for key in ("r_tE", "r_t0"):
-        v = B[key][B["ok"]]
-        print(f"  {key}: min {v.min():+.3f} max {v.max():+.3f} "
-              f"median |.| {np.median(np.abs(v)):.3f} (uniform: 0.5)")
+    # (c) fitted Delta tE/tE against the exact tangent-line value, P/tE >= OFFSET_PTE_TANGENT
+    tx, ty, tc = (np.concatenate(a) for a in (tan_x, tan_y, tan_c))
+    rng = np.random.default_rng(1)
+    for iu in range(len(u0s)):
+        idx = np.flatnonzero(tc == iu)
+        if len(idx) > 3000:
+            idx = rng.choice(idx, 3000, replace=False)
+        ax_c.plot(tx[idx], ty[idx], ".", ms=1.5, color=colours[iu % 3], alpha=0.5,
+                  rasterized=True)
+    lim = 1.0
+    ax_c.plot([-lim, lim], [-lim, lim], color="0.5", lw=LW_THIN, ls="--", zorder=0)
+    ax_c.set_xscale("symlog", linthresh=1e-3); ax_c.set_yscale("symlog", linthresh=1e-3)
+    ax_c.set_xlim(-lim, lim); ax_c.set_ylim(-lim, lim)
+    ax_c.set_xlabel(r"tangent line: $1/|\mathbf{w}|-1$")
+    ax_c.set_ylabel(r"fitted $\Delta t_E/t_E$")
+    panel_label(ax_c, "c", x=0.06, y=0.9)
+
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rel = np.abs(ty - tx) / np.abs(tx)
+    big = np.abs(tx) >= 1e-3
+    print(f"offsets (c): {len(tx)} cells; |fit - tangent|/|tangent| for |tangent| >= 1e-3: "
+          f"median {np.nanmedian(rel[big]):.3g}, 84th {np.nanpercentile(rel[big], 84):.3g}, "
+          f"fraction within 5% {np.mean(rel[big] < 0.05):.3f}")
+    for u0, curves in report.items():
+        for key in ("tE", "t0"):
+            med = curves[key][0]
+            vals = " ".join(f"P/tE={pt:g}: {np.interp(np.log(pt), np.log(pte), med):.2f}"
+                            for pt in OFFSET_PTE_REPORT)
+            ok = np.isfinite(med)
+            half = np.nan
+            if ok.sum() > 1:
+                j = np.flatnonzero(ok & (med >= 0.5))
+                half = pte[j[0]] if len(j) else np.nan
+            print(f"  f_{key} u0={u0:g} median: {vals} | first P/tE with f >= 0.5: {half:.3g}")
     out = save_figure(fig, os.path.join(outdir, "PSPL_biases_one_luminous"))
     plt.close(fig)
     return out

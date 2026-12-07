@@ -170,7 +170,27 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   over the whole map; median with and without outliers in a window. Windows checked,
   pair (0.5, 0.05), `final_9d0d874ecdb9`: u0 = 0.3, xi_rel 0.3-1.5, P/tE 5-60 (main
   figure, panel a); u0 = 1, xi_rel 1-3.5, P/tE 100-3000 (panel b); u0 = 0.01,
-  xi_rel 0.05-0.5, P/tE 2-15 (appendix, panel a). Results: pending.
+  xi_rel 0.05-0.5, P/tE 2-15 (appendix, panel a). Results (2026-12-07):
+  - Whole map: failed fits 52/199712 at u0 = 0.01, none at 0.3 and 1; isolated outliers
+    0.1-0.5%, concentrated at xi_rel > 1.5 and P/tE < 1 (next to the unreachable corner).
+  - In the three windows the median without outliers equals the median (changes < 10%,
+    and only at D ~ 0.03-0.08, away from the contour). The features do not come from fits.
+  - In the three windows the median is ~1e-2 over a broad plateau and not monotonic in
+    xi_rel (u0 = 1, P/tE > 100: 0.0053, 0.0088, 0.0125, 0.0131, 0.0093, 0.0106, 0.0120,
+    0.0099, 0.0069 for xi_rel = 1.0-3.2), with 14-18 of 32 orientations above 1e-2. The
+    spread is 1-2 dex; at u0 = 1 it is bimodal (9 orientations at log10 D ~ -0.7, the rest
+    at -3.2 to -1.3): which star passes nearer the lens depends on the orientation.
+  - Conclusion: the narrow features are the D = 1e-2 contour of a median that sits on that
+    level for xi_rel > u0; they are real but the median is a poor summary there.
 - The u0 = 0.01 map of (0.5, 0.05) moved a factor ~3 in xi_rel between the earlier
   random orientations and the 32 Sobol ones (D = 1e-3 contour at xi ~ 0.006 -> 0.002):
   the median there depends strongly on the orientation set.
+
+## 12. Where the figures go
+
+- Figures for the manuscript are committed in `figures/release/` (as before). Since
+  2026-12-06 the previews were written to `/tmp/preview` to avoid overwriting committed
+  figures while testing; the selected ones are now copied to `figures/release/`:
+  `D_xirel_ptE_two_luminous_main`, `D_xirel_ptE_two_luminous_appendix`,
+  `frontier_pstar_xirel_clean` (pdf and png, from commit 0273303). The older
+  `figures/release/D_xirel_ptE_two_luminous.*` (24 random orientations) is superseded.

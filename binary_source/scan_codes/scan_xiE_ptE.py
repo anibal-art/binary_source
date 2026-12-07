@@ -224,7 +224,23 @@ def run(tasks, max_workers):
         raise RuntimeError(f"{failed} tasks failed")
 
 
-def summarize(u0_values, xi_grid, pte_grid, geo, directory, q_pair=(Q_M, 0.0)):
+def _read_task_file(f, u0):
+    """Quantities of one task file for summarize(); None if the file is missing."""
+    if not f.exists():
+        return None
+    with np.load(f, allow_pickle=False) as d:
+        ok = d["SUCCESS"]
+        out = [np.where(ok, d["D"], np.nan), np.where(ok, d["DTE"] / TE, np.nan),
+               np.where(ok, d["DU0"] / u0, np.nan), np.where(ok, d["DT0"] / TE, np.nan)]
+        if "D_ORB" in d.files:
+            out += [np.where(ok, d["D_ORB"], np.nan),
+                    np.where(ok, d["D_STATIC_PAIR"], np.nan)]
+    return out
+
+
+def summarize(u0_values, xi_grid, pte_grid, geo, directory, q_pair=(Q_M, 0.0),
+              read_threads=32):
+    from concurrent.futures import ThreadPoolExecutor
     shape = (len(u0_values), len(xi_grid), len(geo), len(pte_grid))
     D = np.full(shape, np.nan)
     DTE = np.full(shape, np.nan)
@@ -233,22 +249,22 @@ def summarize(u0_values, xi_grid, pte_grid, geo, directory, q_pair=(Q_M, 0.0)):
     DORB = np.full(shape, np.nan)
     DSTP = np.full(shape, np.nan)
     missing = 0
-    for i_u0, u0 in enumerate(u0_values):
-        for i_xi in range(len(xi_grid)):
-            for i_g in range(len(geo)):
-                f = outfile_for(directory, i_u0, i_xi, i_g)
-                if not f.exists():
-                    missing += 1
-                    continue
-                with np.load(f, allow_pickle=False) as d:
-                    ok = d["SUCCESS"]
-                    D[i_u0, i_xi, i_g] = np.where(ok, d["D"], np.nan)
-                    DTE[i_u0, i_xi, i_g] = np.where(ok, d["DTE"] / TE, np.nan)
-                    DU0[i_u0, i_xi, i_g] = np.where(ok, d["DU0"] / u0, np.nan)
-                    DT0[i_u0, i_xi, i_g] = np.where(ok, d["DT0"] / TE, np.nan)
-                    if "D_ORB" in d.files:
-                        DORB[i_u0, i_xi, i_g] = np.where(ok, d["D_ORB"], np.nan)
-                        DSTP[i_u0, i_xi, i_g] = np.where(ok, d["D_STATIC_PAIR"], np.nan)
+    index = [(i_u0, i_xi, i_g) for i_u0 in range(len(u0_values))
+             for i_xi in range(len(xi_grid)) for i_g in range(len(geo))]
+    t_start = time.time()
+    print(f"summarize: reading {len(index)} files with {read_threads} threads", flush=True)
+    with ThreadPoolExecutor(max_workers=read_threads) as ex:
+        results = ex.map(lambda ix: _read_task_file(
+            outfile_for(directory, *ix), float(u0_values[ix[0]])), index)
+        for n, (ix, r) in enumerate(zip(index, results), start=1):
+            if r is None:
+                missing += 1
+            else:
+                for arr, val in zip((D, DTE, DU0, DT0, DORB, DSTP), r):
+                    arr[ix] = val
+            if n % 500 == 0 or n == len(index):
+                print(f"  read {n}/{len(index)}  missing={missing}  "
+                      f"{time.time() - t_start:.0f} s", flush=True)
     rnd = slice(1, None)                    # random geometries only
     pct = lambda a: np.nanpercentile(a[:, :, rnd], [16, 50, 84], axis=2)  # noqa: E731
     out = Path(directory) / "summary_xiE_ptE.npz"

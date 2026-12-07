@@ -1,0 +1,122 @@
+# Two luminous sources: transition period P* and related changes (Dec 2026)
+
+Record of the code changes, checks, runs and decisions behind the restructured
+Section 5 (two luminous sources) and the Roman calibration of D. Paths are relative
+to the repository root on CHE (`/share/storage3/rubin/microlensing/romanrubin/binary_source`).
+
+## 1. Method
+
+- For each BSPL light curve (two luminous sources), the best **static configuration
+  of the true pair** is fitted: the two sources with the true flux ratio q_f and the
+  true projected separation at t0, frozen during the event; t0, u0, tE and the
+  orientation of the separation are free (pyLIMA `double_source = "Static"`,
+  `degeneracy_fit.fit_static_pair`).
+- `D_orb = D(BSPL, best static pair)` (orbital motion);
+  `D_static = D(best static pair, its best PSPL)` (presence of two sources).
+- **Transition period P\***: first downward crossing of D_orb/D_static = 1 in P/tE,
+  log-log interpolation (`plot_xiE_ptE_maps.static_pair_pstar`).
+- Results that depended on the Han & Gould expansion (D ∝ ξ, D ∝ ξ², the long-period
+  floor C(u0) η(1−η) ξ², the two-term formula, the asymptote-crossing P\*) are no
+  longer used; the expansion is kept only as a motivation in the text.
+
+## 2. Code changes
+
+| Commit | Change |
+|---|---|
+| eeefece | grid runner fits the static pair (`--static-pair`): D_ORB, D_STATIC_PAIR |
+| be7dca7 | frontier figures (`--frontier-figure`, `--frontier-diagnostic`); cases figure with the static pair |
+| f29bac0 | **point-lens models from pyLIMA**: `pspl_magnification` and `static_pair_magnification` call pyLIMA (`pylima_model`, `pylima_vector`, `pylima_magnification`); hand-written copies removed from `intrinsic_fit_tools`, `plot_lightcurve_examples`, `validate_intrinsic_multistart_time_resolution`; new `validation/check_pylima_models.py` |
+| 4687659 | `plot_xirel_ptE_two_luminous.py --frontier`: P\* over the two-luminous D maps |
+| b336b53 | `scan_xiE_ptE.grid_kwargs()` (arguments of one task, used by `worker`); new `validation/check_small_u0_valley.py` |
+| dbb06bf | new `validation/check_orientation_symmetry.py` |
+| 9d0d874 | `scan_xiE_ptE --orientations sobol` (reduced domain) and `--shard K N` |
+
+Pending patches (not yet applied when this note was written): P\* style on the maps
+(black, dashed 16–84%, faint beyond ξ_rel = u0, triangles below the grid);
+`summarize()` with a thread pool and progress; parallel version of
+`check_orientation_symmetry.py`.
+
+## 3. Checks
+
+| Check | Script | Result |
+|---|---|---|
+| pyLIMA vs former hand-written models | `validation/check_pylima_models.py` on `final_eeefece80bc1/..._qM0p8_qf0p3_xs8_g8_sp/u0_01/xi_005_geo_000.npz` | largest relative difference in D, D_ORB, D_STATIC_PAIR: 5.8e-9; stored results unchanged |
+| D map at u0 = 0.01, (0.5, 0.05) | `validation/check_small_u0_valley.py` | no valley: median D in P/tE = 2–20 within 5% of the long-period value; no failed fits there; D, D_orb, D_static unchanged with 4× epochs and with 7 starting points; the irregular D = 1e-2 contour comes from the median of a nearly flat surface (each orientation varies by up to a factor 2 with P, in different directions) |
+| Orientation equivalences | `validation/check_orientation_symmetry.py` | (α+π, φ+π, i) ≡ (α, φ, i): differences ≤ 1.3e-7. (−α, π−φ, i): D exact (1e-15), DTE, DU0 ~1e-8, DT0 changes sign; D_orb, D_static differ ≤ 3.8e-3 (fit tolerance, largest where one is ≪ the other). The orientation domain is reduced to 0 ≤ α < π/2 |
+
+## 4. Runs
+
+| Run | Command (from `binary_source/scan_codes`) | Output (`results/`) |
+|---|---|---|
+| Frontier, 8 random orientations (superseded) | `scan_xiE_ptE.slurm --u0 0.01 0.3 1 --refine 2 --xi-step 8 --n-geo 8 --static-pair --qM .. --qf ..` | `final_eeefece80bc1/..._xs8_g8_sp` |
+| **Frontier, 32 Sobol** | `... --refine 2 --xi-step 4 --static-pair --n-geo 32 --orientations sobol --qM .. --qf .. --shard K 3` (12 jobs) | `final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM*_xs4_g32_sobol_sp` |
+| **Background D maps, 32 Sobol** | `sbatch -c 128 scan_xiE_ptE.slurm --u0 0.01 0.3 1 --refine 2 --n-geo 32 --orientations sobol --qM .. --qf .. --workers 128` | `final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM*_g32_sobol` |
+| Former background maps (24 random) | — | `final_e98901c85f7a/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM*` |
+| One luminous source (24 random) | — | `final_52468b04987a/xiE_ptE_maps_u0_0p01_0p3_1_refine2` |
+
+Pairs (q_M, q_f): (0.5, 0.05), (0.8, 0.3), (0.5, 0.5), (1, 1).
+
+Timing: with the PSPL fit through pyLIMA, a frontier task (79 periods, static pair)
+takes ~650 s (~270 s with the former hand-written PSPL); a background-map task was
+estimated at 29 s from 4 tasks, but the full runs took 2.5–3 times longer with 128
+workers per node (73–110 min per pair). Causes: pyLIMA overhead per evaluation of the
+PSPL fit, 33 instead of 25 orientations, and possibly 128 processes on shared cores.
+A profile of one task is pending.
+
+## 5. Results (32 Sobol orientations)
+
+- Moving centroid, u0 = 0.3, (0.5, 0.05): P\*/tE = 154, 43, 17, 9.7, 3.8 at
+  ξ_rel = 0.001, 0.012, 0.062, 0.14, 0.33 (8 random orientations: 140, 40, 17, 8.6,
+  3.5). Slope −0.51; ratio (0.5, 0.05)/(0.8, 0.3) = 2.30; u0 = 1 / u0 = 0.3 ≈ 3.1.
+- q_f = q_M: P\*/tE ≈ 1.9 (u0 = 0.3) and ≈ 8 (u0 = 1), independent of ξ_rel for
+  ξ_rel ≲ u0; 16–84% among orientations 0.9–5 and 3.5–19. With 8 random orientations
+  the medians were 2.9 and 11.7 (not determined with so few orientations).
+- u0 = 0.01: P\* ≲ 2 tE for ξ_rel ≲ 0.3 and all pairs; P\* < 0.3 tE for q_f = q_M and
+  ξ_rel ≲ 0.01.
+- D_orb/D_static at P/tE = 3000: ~1e-3 (u0 = 0.3), ~4e-3 (u0 = 1), ~4e-5 (u0 = 0.01).
+- Over the maps, P\* passes through the points where the D contours change from
+  following the one-luminous-source prediction to vertical (u0 ≥ 0.3), and along the
+  diagonal D = 1e-2 contour for u0 = 0.01.
+
+## 6. Roman calibration of D (one luminous source)
+
+Existing results, no new runs:
+`results/roman_sec6_asimov_xi_v2/roman_sec6_asimov_xi_paper.npz` (Asimov Δχ², u0 =
+0.01, 0.1, 0.3, 1; F146 = 19, 21, 23; g = 0, 1, 4; 24 random orientations),
+`results/roman_sec6_final/sec6_power_xi_kh1.npz` (power, k_H1 = 6.21),
+`results/roman_lrt/gv_sec6_h0_final` (H0 thresholds),
+`results/roman_sec6_final/ddet_dark.csv`, `ddet_dark_blend.csv`
+(`roman_sec6_power.py --ddet`).
+
+D_det = intrinsic median D on the Roman contour (efficiency 0.5 at 3σ). Median over
+P/tE, g = 0:
+
+| u0 | F146 = 19 | 21 | 23 |
+|---|---|---|---|
+| 0.01 | 2.8e-5 | 5.8e-5 | 1.8e-4 |
+| 0.3 | 2.3e-4 | 6.1e-4 | 1.9e-3 |
+| 1 | 1.8e-3 | 4.8e-3 | 1.7e-2 |
+
+Range over P/tE within ±20% for u0 ≤ 0.3, factor 2–3 for u0 = 1. g = 4 raises D_det by
+1.5–4. r = √λ / (D_det · SNR) goes from 7.8 (u0 = 0.01, F146 = 19) to 0.35 (u0 = 1):
+the relation √Δχ² = D·SNR does not hold for Roman (weights, free fluxes).
+
+Statistics: under H0, T = max over the period of the PSPL/BSPL likelihood ratio is
+calibrated by Monte Carlo (50 realizations per node) with a Gross–Vitells tail; Wilks
+χ²₅ underestimates the threshold (P(T > 11.07) ≈ 0.15 empirically). Under H1 the
+power uses a noncentral χ²_k(λ) with k = k_H1 fitted to noisy H1 realizations. With 50
+H0 realizations the 3σ threshold comes from the Gross–Vitells extrapolation;
+k_local vs k_N differ by ~15% in c95 (~10% in D_det).
+
+## 7. Manuscript decisions
+
+- Remove expansion-dependent results (Appendix B, C.1, C.3, D_floor, figures
+  `photocenter_scaling` and `two_luminous_static_floor`); keep Han & Gould as
+  motivation only.
+- Section 5: static-pair method, P\* over the maps, cases figure, P\* values above.
+- Roman enters Section 4 as a calibration of D (paragraph, table of D_det, D_det
+  contour on Figure 3); the statistics (test, H0 calibration, H1 validation, r) go to
+  an appendix.
+- Pending: tE offsets explained with exact reference lines (barycenter and tangent at
+  t0) instead of the first-order formula; one-luminous maps with Sobol orientations;
+  robustness to weights A^-1, A^-2 for P\*; cases figure with u0 of star 1.

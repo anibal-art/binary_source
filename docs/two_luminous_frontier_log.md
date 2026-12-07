@@ -130,3 +130,16 @@ k_local vs k_N differ by ~15% in c95 (~10% in D_det).
   (removed); the background maps are in `results/final_9d0d874ecdb9/`.
 - `summarize()` reads the files with 32 threads and prints progress every 500 files
   (commit f8242a4).
+
+## 9. P* drawing on the two-luminous maps
+
+- `plot_xirel_ptE_two_luminous.py --frontier`: P* in black with a white edge; the
+  16-84% spread over orientations as two thin dashed lines; solid for xi_rel <= u0,
+  faint beyond; a triangle on the lower edge where the median D_orb/D_static < 1 at
+  the shortest period (P* below the grid); the median is drawn only where more than
+  half of the orientations cross inside the grid. Legend in 3 columns.
+- Commit 936df77 says "P* style" in its message but did not contain it (the patch
+  was not in /tmp); the style enters in the following commit.
+- Summaries of the background maps, 32 Sobol orientations, all with 0 missing files
+  (2026-12-07): `results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_`
+  {`qM0p5_qf0p05`, `qM0p8_qf0p3`, `qM0p5_qf0p5`, `qM1_qf1`}`_g32_sobol/summary_xiE_ptE.npz`.

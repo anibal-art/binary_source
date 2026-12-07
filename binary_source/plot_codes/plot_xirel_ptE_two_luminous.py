@@ -20,8 +20,9 @@ Inputs : summaries of scan_xiE_ptE.py --qM --qf (one per row, in row order)
          and the one-luminous summary with the same --u0 and --refine.
 Optional: --frontier, summaries of scan_xiE_ptE.py --static-pair (matched to the rows
          by q_M, q_f): the transition period P* where D_orb = D_static
-         (plot_xiE_ptE_maps.static_pair_pstar), median over the random orientations
-         (vermilion) with the 16-84% spread among orientations (shaded).
+         (plot_xiE_ptE_maps.static_pair_pstar), median over the orientations (black,
+         faint for xi_rel > u0) with the 16-84% spread among orientations (dashed);
+         triangles on the lower edge: P* below the shortest period of the grid.
 Usage:
     python binary_source/plot_codes/plot_xirel_ptE_two_luminous.py \
         --summaries S1.npz S2.npz S3.npz --one-luminous S0.npz
@@ -35,6 +36,7 @@ import sys
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+import matplotlib.patheffects as pe
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paper_style import (apply_paper_style, fig_width, panel_label, save_figure,  # noqa: E402
@@ -139,18 +141,35 @@ def main():
                       "no first-order prediction")
             F = frontier.get((round(qm, 6), round(qf, 6)))
             if F is not None:
-                xs, pst, _, _ = base.static_pair_pstar(F, k)
+                xs, pst, Do, Ds = base.static_pair_pstar(F, k)
                 rand = pst[:, 1:]                      # geometry 0 is the reference one
-                ok = np.isfinite(rand).sum(axis=1) > 0
+                p_min = float(np.asarray(F["P_over_tE"], float)[0])
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    r0 = np.nanmedian(Do[:, 1:, 0] / Ds[:, 1:, 0], axis=1)
+                ok = np.isfinite(rand).sum(axis=1) > rand.shape[1] // 2
+                below = ~ok & (r0 < 1.0)
+                med = np.full(len(xs), np.nan)
+                p16, p84 = med.copy(), med.copy()
                 if ok.any():
-                    med = np.full(len(xs), np.nan)
-                    p16, p84 = med.copy(), med.copy()
                     med[ok] = np.nanmedian(rand[ok], axis=1)
                     p16[ok], p84[ok] = np.nanpercentile(rand[ok], [16, 84], axis=1)
-                    ax.fill_between(xs, p16, p84, color=C_VERMILION, alpha=0.30, lw=0,
-                                    zorder=12)
-                    ax.plot(xs, med, color=C_VERMILION, lw=1.4, marker="o", ms=2.5,
-                            zorder=13)
+                inner = xs <= u0 * (1 + 1e-9)
+                last = np.flatnonzero(inner)
+                outer = ~inner
+                if len(last):                          # join the faint part to the solid one
+                    outer[last[-1]] = True
+                halo = [pe.withStroke(linewidth=3.2, foreground="white")]
+                for part, alpha in ((inner, 1.0), (outer, 0.35)):
+                    for y in (p16, p84):
+                        ax.plot(xs, np.where(part, y, np.nan), color="k", lw=0.7,
+                                ls=(0, (3, 2)), alpha=alpha, zorder=13)
+                    ax.plot(xs, np.where(part, med, np.nan), color="k", lw=1.5,
+                            marker="o", ms=2.6, alpha=alpha, zorder=14,
+                            path_effects=halo if alpha == 1.0 else None)
+                if below.any():
+                    ax.plot(xs[below], np.full(int(below.sum()), p_min), ls="none",
+                            marker="v", ms=4.5, color="k", mec="white", mew=0.6,
+                            clip_on=False, zorder=15)
                     print(f"  q_M={qm:g} q_f={qf:g} u0={u0:g}: P*/tE median "
                           + " ".join(f"{v:.3g}" for v in med))
             if r == 0 and k == 0:
@@ -172,10 +191,14 @@ def main():
     labels = ["two luminous sources",
               r"one luminous source at $\xi_E=|B-\eta|\,\xi_{\rm rel}$"]
     if frontier:
-        handles.append(Line2D([], [], color=C_VERMILION, lw=1.4, marker="o", ms=2.5))
-        labels.append(r"$P_*$: $D_{\rm orb}=D_{\rm static}$")
+        handles += [Line2D([], [], color="k", lw=1.5, marker="o", ms=2.6,
+                           path_effects=[pe.withStroke(linewidth=3.2, foreground="white")]),
+                    Line2D([], [], color="k", lw=0.7, ls=(0, (3, 2))),
+                    Line2D([], [], ls="none", marker="v", ms=4.5, color="k", mec="white")]
+        labels += [r"$P_*$: $D_{\rm orb}=D_{\rm static}$", r"$P_*$, 16th and 84th percentiles",
+                   r"$P_*$ below the grid"]
     leg = fig.legend(handles, labels,
-                     loc="lower center", ncol=len(handles), fontsize=FS_ANNOT - 1,
+                     loc="lower center", ncol=min(len(handles), 3), fontsize=FS_ANNOT - 1,
                      frameon=True,
                      bbox_to_anchor=(0.5, top + 0.03 / (1.0 + 2.15 * nr)),
                      facecolor="0.3", labelcolor="white", edgecolor="none")

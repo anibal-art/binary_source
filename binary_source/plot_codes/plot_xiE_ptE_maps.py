@@ -991,11 +991,12 @@ def bias_figure(S, outdir):
     xi, pte, u0s = S["xi_E"], S["P_over_tE"], S["u0"]
     B = bias_cells(S, xi, pte)
     n_geo = B["r_tE"].shape[2]
-    fig = plt.figure(figsize=(fig_width(1.0), 2.75))
-    ax_a = fig.add_axes([0.075, 0.15, 0.27, 0.62])
-    cax = fig.add_axes([0.075, 0.845, 0.27, 0.028])
-    ax_b = fig.add_axes([0.435, 0.15, 0.235, 0.70])
-    ax_c = fig.add_axes([0.755, 0.15, 0.215, 0.70])
+    fig = plt.figure(figsize=(fig_width(1.0), 2.9))
+    ax_a = fig.add_axes([0.10, 0.15, 0.36, 0.62])
+    cax = fig.add_axes([0.10, 0.845, 0.36, 0.028])
+    ax_b = fig.add_axes([0.62, 0.15, 0.355, 0.70])
+    fig_c = plt.figure(figsize=(fig_width(0.5), fig_width(0.5)))
+    ax_c = fig_c.add_axes([0.24, 0.20, 0.72, 0.74])
 
     # (a) median |Delta tE/tE| at one u0 over the whole plane (no cut in D); the D
     # contours of Figure 2 show where a given offset coexists with a given mismatch
@@ -1022,7 +1023,7 @@ def bias_figure(S, outdir):
         y_line = 2.0 * np.pi * x_line / a_val          # in display coordinates
         x_at = a_val * VORB_LABEL_PTE / (2.0 * np.pi)
         label_on_curve(ax_a, x_line, y_line, x_at, rf"$v_{{\rm orb}}={a_val:g}$", "white",
-                       above=True, dark=True)
+                       above=True, dark=True, fontsize=FS_ANNOT - 2)
     ax_a.set_xlabel(r"$\xi_E$"); ax_a.set_ylabel(r"$P/t_E$")
     ax_a.text(0.96, 0.05, rf"$u_0={u0s[k]:g}$", transform=ax_a.transAxes, ha="right",
               va="bottom", color="white", fontsize=FS_ANNOT, zorder=30,
@@ -1079,6 +1080,10 @@ def bias_figure(S, outdir):
               f"D < {BIAS_D_MAX:g}: {int(sel.sum())}, largest v_orb {vmax:.3g}")
     ax_b.set_xscale("log")
     ax_b.set_xlim(pte[0], pte[-1]); ax_b.set_ylim(-0.25, 1.25)
+    ax_b.xaxis.set_major_locator(LogLocator(base=10, numticks=12))
+    ax_b.xaxis.set_minor_locator(LogLocator(base=10, subs=np.arange(2, 10), numticks=12))
+    ax_b.xaxis.set_minor_formatter(NullFormatter())
+    ax_b.tick_params(which="both", direction="in", top=True, right=True)
     ax_b.set_xlabel(r"$P/t_E$")
     ax_b.set_ylabel(r"fraction $f$")
     h, l = ax_b.get_legend_handles_labels()
@@ -1101,9 +1106,18 @@ def bias_figure(S, outdir):
     ax_c.plot([-lim, lim], [-lim, lim], color="0.5", lw=LW_THIN, ls="--", zorder=0)
     ax_c.set_xscale("symlog", linthresh=1e-3); ax_c.set_yscale("symlog", linthresh=1e-3)
     ax_c.set_xlim(-lim, lim); ax_c.set_ylim(-lim, lim)
+    ticks = [-1e-1, -1e-3, 0.0, 1e-3, 1e-1]
+    labels = [r"$-10^{-1}$", r"$-10^{-3}$", r"$0$", r"$10^{-3}$", r"$10^{-1}$"]
+    for axis in (ax_c.xaxis, ax_c.yaxis):
+        axis.set_major_locator(plt.FixedLocator(ticks))
+        axis.set_major_formatter(plt.FixedFormatter(labels))
+        axis.set_minor_locator(plt.NullLocator())
+    ax_c.tick_params(direction="in", top=True, right=True)
     ax_c.set_xlabel(r"tangent line: $1/|\mathbf{w}|-1$")
     ax_c.set_ylabel(r"fitted $\Delta t_E/t_E$")
-    panel_label(ax_c, "c", x=0.06, y=0.9)
+    for iu, u0 in enumerate(u0s):
+        ax_c.plot([], [], ".", ms=4, color=colours[iu % 3], label=rf"$u_0={u0:g}$")
+    ax_c.legend(loc="upper left", fontsize=FS_ANNOT - 2, handletextpad=0.2)
 
     with np.errstate(divide="ignore", invalid="ignore"):
         rel = np.abs(ty - tx) / np.abs(tx)
@@ -1124,7 +1138,9 @@ def bias_figure(S, outdir):
             print(f"  f_{key} u0={u0:g} median: {vals} | first P/tE with f >= 0.5: {half:.3g}")
     out = save_figure(fig, os.path.join(outdir, "PSPL_biases_one_luminous"))
     plt.close(fig)
-    return out
+    out_c = save_figure(fig_c, os.path.join(outdir, "PSPL_offsets_tangent_check"))
+    plt.close(fig_c)
+    return [*out, *out_c]
 
 
 if __name__ == "__main__":

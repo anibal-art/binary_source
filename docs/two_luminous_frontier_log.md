@@ -217,3 +217,11 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   - Figure: figures/release/PSPL_biases_one_luminous.{pdf,png} (replaces the first-order
     version).
 - Fix: Line2D was not imported at module level in bias_figure (NameError); now plt.Line2D.
+
+## 14. Offsets figure layout (2026-12-07)
+
+- `PSPL_biases_one_luminous`: two panels, (a) median |Delta tE|/tE map and (b) fraction f
+  between the barycentre and tangent lines (the message of the section). The check that
+  the fitted tE equals the tangent-line value for P/tE >= 30 (old panel c) is the
+  separate figure `PSPL_offsets_tangent_check`, for the appendix; its numbers (median
+  0.2%, 91% within 5%, v_orb up to 0.59) are quoted in the text.

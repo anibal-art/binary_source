@@ -225,3 +225,23 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   the fitted tE equals the tangent-line value for P/tE >= 30 (old panel c) is the
   separate figure `PSPL_offsets_tangent_check`, for the appendix; its numbers (median
   0.2%, 91% within 5%, v_orb up to 0.59) are quoted in the text.
+
+## 15. Roman in the manuscript (2026-12-07)
+
+- Figure 3 (`plot_xiE_ptE_maps_physical.py --roman results/roman_sec6_final/ddet_dark.csv`):
+  the Roman detection contour xi_50(P/tE) (orientation-mean efficiency 0.5 of the 3-sigma
+  test, g = 0, tE = 30 d) for F146 = 21 on the panels u0 = 0.01, 0.3, 1 (no Roman run at
+  u0 = 3). Contour drawn from the CSV, not as a constant-D line, because D_det varies with
+  P/tE (factor 2-3 for u0 = 1).
+- Text: one paragraph in Section 4 and Table of D_det (section 6 of this log, g = 0 and
+  g = 4); statistics in a new Appendix D (test statistic, Gross-Vitells H0 calibration,
+  noncentral chi2 power with k_H1 = 6.21, definition of D_det, r = sqrt(lambda)/(D SNR)).
+
+## 16. Roman calibration figure (Appendix D)
+
+- `plot_sec6_validation.py --h0-json ... --power ... --summary ...` (three panels):
+  (a) H0 survival P(T > c) of one node with the Gross-Vitells tail and Wilks chi2_5;
+  (b) measured efficiency of the noisy H1 cells against lambda with the noncentral chi2
+  (k_H1 = 6.21 and H0 k_local); (c) 3-sigma efficiency against the intrinsic median D at
+  u0 = 0.3, g = 0, per F146, with D_det at efficiency 0.5. Inputs:
+  docs/roman_results_index.md. Output: figures/release/roman_calibration.{pdf,png}.

@@ -22,6 +22,9 @@ Usage:
 Several summaries (same xi_E and P/tE grids and geometries, e.g. the u0 = 0.01,
 0.3, 1 run and a later u0 = 3 run) are joined along u0, one panel per u0.
 With more than three panels the figure is wider (full page in landscape).
+With --roman CSV (roman_sec6_power.py --ddet output), the Roman detection contour
+(orientation-mean efficiency 0.5 of the 3-sigma test, tE = 30 d) is drawn on the panels
+whose u0 is in the CSV, for the magnitudes --roman-f146 and blend ratio --roman-g.
 Output (--out, default as plot_xiE_ptE_maps.py): D_xiE_ptE_three_u0_physical.{pdf,png}
 """
 
@@ -120,6 +123,48 @@ def print_crossings(u0s, xi, pte, Dmed):
             print(f"  P/tE = {pt:6g}:  " + ";  ".join(cells))
 
 
+ROMAN_COLOR = "#E69F00"
+ROMAN_STYLES = ("-.", ":", "--")
+
+
+def read_roman_contours(path, f146s, g, source="dark"):
+    """{(F146, u0): (P/tE, xi_50, D_det)} from roman_sec6_power.py --ddet, sorted in P/tE."""
+    import csv
+    rows = {}
+    with open(path) as fh:
+        for r in csv.DictReader(fh):
+            if r["source"] != source or not np.isclose(float(r["g"]), g):
+                continue
+            mag = float(r["F146"])
+            if not any(np.isclose(mag, m) for m in f146s):
+                continue
+            key = (mag, float(r["u0"]))
+            rows.setdefault(key, []).append((float(r["P_over_tE"]), float(r["xi_50"]),
+                                             float(r["D_det"])))
+    out = {}
+    for key, v in rows.items():
+        a = np.array(sorted(v))
+        out[key] = (a[:, 0], a[:, 1], a[:, 2])
+    return out
+
+
+def draw_roman(ax, u0, contours, f146s):
+    """Roman contours of this u0; returns their polylines (for the contour labels)."""
+    avoid = []
+    for m, ls in zip(f146s, ROMAN_STYLES):
+        hit = [k for k in contours if np.isclose(k[0], m) and np.isclose(k[1], u0, rtol=1e-6)]
+        if not hit:
+            continue
+        pt, x50, dd = contours[hit[0]]
+        ax.plot(x50, pt, color=ROMAN_COLOR, lw=LW_MAIN + 0.2, ls=ls, zorder=14,
+                path_effects=halo(2.0, "black"))
+        avoid.append(np.c_[x50, pt])
+        print(f"  Roman F146={m:g} u0={u0:g}: resolved for P/tE {pt.min():.3g}-{pt.max():.3g} "
+              f"({len(pt)} nodes), median D_det {np.median(dd):.3g} "
+              f"[{dd.min():.3g}, {dd.max():.3g}]")
+    return avoid
+
+
 def add_period_axis(ax, right):
     ax.tick_params(which="both", right=False)
     if right:
@@ -144,6 +189,10 @@ def main():
     ap.add_argument("--out", default=os.path.join(os.path.expanduser("~"),
                                                   "binary_source", "figures", "current"))
     ap.add_argument("--no-usetex", action="store_true")
+    ap.add_argument("--roman", default=None, metavar="CSV",
+                    help="roman_sec6_power.py --ddet output: draw the Roman detection contour")
+    ap.add_argument("--roman-f146", type=float, nargs="+", default=[21.0])
+    ap.add_argument("--roman-g", type=float, default=0.0)
     ap.add_argument("--crossings", action="store_true",
                     help="print where the D = 1e-3, 1e-2 contours cross the companion lines "
                          "and fixed P/tE (numbers for the text), then exit")
@@ -176,6 +225,11 @@ def main():
     for label, m2, *_ in COMPANIONS:
         print(f"  {label:13s} M2={m2:5.2f}: xi_E(P=1 yr) = {companion_xi(base.YEAR_D / REF_TE, m2):.3f}")
 
+    roman = (read_roman_contours(args.roman, args.roman_f146, args.roman_g)
+             if args.roman else {})
+    if args.roman:
+        print("Roman contours:", args.roman, "| F146", args.roman_f146, "| g", args.roman_g,
+              "| (F146, u0) found:", sorted(roman))
     n = len(u0s)
     width = fig_width(1.0) * max(1.0, n / 3.0)      # 4 panels: landscape, full page
     fig = plt.figure(figsize=(width, 3.35))
@@ -189,6 +243,7 @@ def main():
                                 label_unreachable=False, show_families=False,
                                 return_contours=True)
         avoid = draw_companions(ax, pte)
+        avoid += draw_roman(ax, u0, roman, args.roman_f146)
         base.label_contours_avoiding(ax, cs, avoid_lines=avoid,
                                      box=(0.10, 0.92, 0.38, 0.85))   # above the M2 labels
         add_period_axis(ax, right=(k == n - 1))
@@ -201,6 +256,12 @@ def main():
         ax.text(0.19, 0.95, rf"$u_0={u0:g}$", transform=ax.transAxes, ha="left", va="top",
                 color="white", fontsize=FS_ANNOT, zorder=30, path_effects=halo(1.5, "black"))
     base.top_colorbar(fig, cax, pcm, D_LABEL)
+    if roman:
+        handles = [plt.Line2D([], [], color=ROMAN_COLOR, lw=LW_MAIN + 0.2, ls=ls)
+                   for _, ls in zip(args.roman_f146, ROMAN_STYLES)]
+        labels = [rf"Roman, F146$={m:g}$" for m in args.roman_f146]
+        axes[0].legend(handles, labels, loc="lower right", fontsize=FS_ANNOT - 2,
+                       framealpha=0.8, handlelength=2.2)
     out = save_figure(fig, os.path.join(args.out, "D_xiE_ptE_three_u0_physical"))
     plt.close(fig)
     print("saved:", *out)

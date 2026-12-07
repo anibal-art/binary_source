@@ -208,3 +208,4 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   panel (b) fraction f from the barycentre line (0) to the tangent line (1) of the
   fitted tE and t0 against P/tE, cells with D < 1e-2; panel (c) fitted Delta tE/tE
   against 1/|w| - 1 for P/tE >= 30, all v_orb. Results: pending (run on che).
+- Fix: Line2D was not imported at module level in bias_figure (NameError); now plt.Line2D.

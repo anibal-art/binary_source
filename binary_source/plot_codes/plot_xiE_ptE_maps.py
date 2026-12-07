@@ -1082,7 +1082,7 @@ def bias_figure(S, outdir):
     ax_b.set_xlabel(r"$P/t_E$")
     ax_b.set_ylabel(r"fraction $f$")
     h, l = ax_b.get_legend_handles_labels()
-    h += [Line2D([], [], color="0.3", lw=LW_MAIN), Line2D([], [], color="0.3", lw=LW_THIN,
+    h += [plt.Line2D([], [], color="0.3", lw=LW_MAIN), plt.Line2D([], [], color="0.3", lw=LW_THIN,
                                                           ls="--")]
     l += [r"$t_E$", r"$t_0$"]
     ax_b.legend(h, l, loc="center right", fontsize=FS_ANNOT - 2, handlelength=1.4)

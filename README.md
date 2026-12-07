@@ -801,6 +801,8 @@ The primary manuscript analysis uses `tE = 30 d`.
 
 ### Section 6 maps (Detectability with Roman)
 
+Index of all Roman result files (paths, producers, which the paper uses): [docs/roman_results_index.md](docs/roman_results_index.md).
+
 `figures/current/sec6_Droman_xiE_ptE_g0.pdf` (D_Roman with the 3-sigma detection
 contours and, hatched, undetected configurations that shift tE by >= 1%),
 `sec6_regions_xiE_ptE_g0.pdf` and `sec6_D_ratio.pdf` (Appendix E):

@@ -143,3 +143,19 @@ k_local vs k_N differ by ~15% in c95 (~10% in D_det).
 - Summaries of the background maps, 32 Sobol orientations, all with 0 missing files
   (2026-12-07): `results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_`
   {`qM0p5_qf0p05`, `qM0p8_qf0p3`, `qM0p5_qf0p5`, `qM1_qf1`}`_g32_sobol/summary_xiE_ptE.npz`.
+
+## 10. Split of the two-luminous figure (2026-12-07)
+
+The 4x3 figure with every layer was too loaded for the main text. Decision:
+- Main text, 2x2: pairs (0.5, 0.05) and (1, 1), u0 = 0.3 and 1, `--style minimal`
+  (map, two contours with inline labels, one-luminous reference at D = 1e-2, P* as a
+  black line cut at xi_rel <= u0). Output `D_xirel_ptE_two_luminous_main`.
+- Main text, one row: P*/tE against xi_rel for the four pairs, u0 = 0.3 and 1, with the
+  16-84% band (`plot_xiE_ptE_maps.py --frontier-figure --frontier-clean`, the existing
+  `frontier_figure`). Output `frontier_pstar_xirel_clean`.
+- Appendix: the full 4x3 with `--style light` (no markers or triangles; P* below the
+  grid stated in the caption from the console output).
+- u0 = 0.01 leaves the main figure: P* lies below the period grid for most xi_rel
+  (one sentence in the text).
+- Pending: the narrow features of the D = 1e-2 contour at xi_rel > u0 in panels
+  (a)-(c) of the 4x3 (diagnostic of the per-orientation fits at those nodes).

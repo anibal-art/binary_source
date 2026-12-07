@@ -23,10 +23,14 @@ Optional: --frontier, summaries of scan_xiE_ptE.py --static-pair (matched to the
          (plot_xiE_ptE_maps.static_pair_pstar), median over the orientations (black,
          faint for xi_rel > u0) with the 16-84% spread among orientations (dashed);
          triangles on the lower edge: P* below the shortest period of the grid.
+Options: --u0 (columns), --style full|light|minimal, --name (output stem).
+         light: P* cut at xi_rel <= u0, no markers or triangles, 16-84% dashed;
+         minimal: as light without percentiles, one-luminous reference at D = 1e-2
+         only, inline contour labels in every panel.
 Usage:
     python binary_source/plot_codes/plot_xirel_ptE_two_luminous.py \
         --summaries S1.npz S2.npz S3.npz --one-luminous S0.npz
-Output (--out): D_xirel_ptE_two_luminous.{pdf,png}
+Output (--out): <name>.{pdf,png}, default D_xirel_ptE_two_luminous
 """
 
 import argparse
@@ -76,6 +80,13 @@ def main():
                                                   "binary_source", "figures", "current"))
     ap.add_argument("--frontier", nargs="*", default=[],
                     help="--static-pair summaries; P* = D_orb = D_static drawn per row")
+    ap.add_argument("--u0", type=float, nargs="+", default=None,
+                    help="columns to draw (values present in the summaries); default all")
+    ap.add_argument("--style", choices=("full", "light", "minimal"), default="full",
+                    help="full: current drawing; light: P* cut at xi_rel <= u0, no markers "
+                         "or triangles; minimal: light without percentiles, one reference "
+                         "level, contour labels in every panel")
+    ap.add_argument("--name", default="D_xirel_ptE_two_luminous", help="output stem")
     ap.add_argument("--no-usetex", action="store_true")
     args = ap.parse_args()
     apply_paper_style(usetex=not args.no_usetex)
@@ -109,9 +120,21 @@ def main():
               F["code_commit"], "dirty", bool(F["code_dirty"]),
               "| orientations", F["D_orb_all"].shape[2] - 1)
 
-    nr, nc = len(rows), len(u0s)
-    fig = plt.figure(figsize=(fig_width(1.0), 1.0 + 2.15 * nr))
-    left, right, gap, bottom = 0.115, 0.985, 0.022, 0.065
+    if args.u0 is None:
+        cols = list(range(len(u0s)))
+    else:
+        cols = [int(np.argmin(np.abs(np.log(u0s / u)))) for u in args.u0]
+        for u, k in zip(args.u0, cols):
+            assert abs(u0s[k] / u - 1) < 1e-6, f"u0={u:g} not in the summaries ({u0s})"
+    full, minimal = args.style == "full", args.style == "minimal"
+    ref_levels = base.D_LEVELS[-1:] if minimal else base.D_LEVELS
+
+    nr, nc = len(rows), len(cols)
+    # same panel size as the 3-column figure: margins 0.71 + 0.09 in, gaps 0.135 in
+    width = 0.80 + nc * (fig_width(1.0) - 1.07) / 3 + (nc - 1) * 0.135
+    fig = plt.figure(figsize=(width, 1.0 + 2.15 * nr))
+    left, right, gap = 0.71 / width, 1.0 - 0.09 / width, 0.135 / width
+    bottom = 0.065
     top = 1.0 - 0.95 / (1.0 + 2.15 * nr)
     w = (right - left - (nc - 1) * gap) / nc
     h = (top - bottom - (nr - 1) * gap) / nr
@@ -119,8 +142,9 @@ def main():
     letters = iter("abcdefghijklmnopqrstuvwxyz")
     for r, (qm, qf, xi_rel, Dmed) in enumerate(rows):
         fac = photocentre_factor(qm, qf)
-        for k, u0 in enumerate(u0s):
-            ax = fig.add_axes([left + k * (w + gap), top - (r + 1) * h - r * gap, w, h])
+        for c, k in enumerate(cols):
+            u0 = u0s[k]
+            ax = fig.add_axes([left + c * (w + gap), top - (r + 1) * h - r * gap, w, h])
             pcm, cs = base.draw_map(ax, xi_rel, pte, Dmed[k], label_contours=False,
                                     period_labels=None, label_unreachable=False,
                                     show_families=False, return_contours=True)
@@ -128,7 +152,7 @@ def main():
             avoid = []
             if np.isfinite(Dp).any():
                 X, Y = np.meshgrid(xi_rel, pte, indexing="ij")
-                cd = ax.contour(X, Y, np.log10(Dp), levels=np.log10(base.D_LEVELS),
+                cd = ax.contour(X, Y, np.log10(Dp), levels=np.log10(ref_levels),
                                 colors="white", linewidths=LW_THIN + 0.3, linestyles=":",
                                 zorder=11)
                 avoid = [seg for lev in cd.allsegs for seg in lev if len(seg) > 1]
@@ -159,26 +183,32 @@ def main():
                 if len(last):                          # join the faint part to the solid one
                     outer[last[-1]] = True
                 halo = [pe.withStroke(linewidth=3.2, foreground="white")]
-                for part, alpha in ((inner, 1.0), (outer, 0.35)):
-                    for y in (p16, p84):
+                parts = ((inner, 1.0), (outer, 0.35)) if full else ((inner, 1.0),)
+                for part, alpha in parts:
+                    for y in (() if minimal else (p16, p84)):
                         ax.plot(xs, np.where(part, y, np.nan), color="k", lw=0.7,
                                 ls=(0, (3, 2)), alpha=alpha, zorder=13)
                     ax.plot(xs, np.where(part, med, np.nan), color="k", lw=1.5,
-                            marker="o", ms=2.6, alpha=alpha, zorder=14,
+                            marker="o" if full else None, ms=2.6, alpha=alpha, zorder=14,
                             path_effects=halo if alpha == 1.0 else None)
-                if below.any():
+                pin = inner & np.isfinite(med)
+                if pin.sum() > 1:
+                    avoid.append(np.column_stack([xs[pin], med[pin]]))
+                if below.any() and full:
                     ax.plot(xs[below], np.full(int(below.sum()), p_min), ls="none",
                             marker="v", ms=4.5, color="k", mec="white", mew=0.6,
                             clip_on=False, zorder=15)
-                    print(f"  q_M={qm:g} q_f={qf:g} u0={u0:g}: P*/tE median "
-                          + " ".join(f"{v:.3g}" for v in med))
-            if r == 0 and k == 0:
+                print(f"  q_M={qm:g} q_f={qf:g} u0={u0:g}: P*/tE median "
+                      + " ".join(f"{v:.3g}" for v in med)
+                      + f" | below the grid at xi_rel = "
+                      + (" ".join(f"{v:.3g}" for v in xs[below]) if below.any() else "none"))
+            if minimal or (r == 0 and c == 0):
                 base.label_contours_avoiding(ax, cs, avoid_lines=avoid)
             if r == nr - 1:
                 ax.set_xlabel(r"$\xi_{\rm rel}$")
             else:
                 ax.set_xticklabels([])
-            if k == 0:
+            if c == 0:
                 ax.set_ylabel(rf"$(q_M,q_f)=({qm:g},{qf:g})$" + "\n" + r"$P/t_E$")
             else:
                 ax.set_yticklabels([])
@@ -191,19 +221,25 @@ def main():
     labels = ["two luminous sources",
               r"one luminous source at $\xi_E=|B-\eta|\,\xi_{\rm rel}$"]
     if frontier:
-        handles += [Line2D([], [], color="k", lw=1.5, marker="o", ms=2.6,
-                           path_effects=[pe.withStroke(linewidth=3.2, foreground="white")]),
-                    Line2D([], [], color="k", lw=0.7, ls=(0, (3, 2))),
-                    Line2D([], [], ls="none", marker="v", ms=4.5, color="k", mec="white")]
-        labels += [r"$P_*$: $D_{\rm orb}=D_{\rm static}$", r"$P_*$, 16th and 84th percentiles",
-                   r"$P_*$ below the grid"]
+        handles.append(Line2D([], [], color="k", lw=1.5, marker="o" if full else None,
+                              ms=2.6,
+                              path_effects=[pe.withStroke(linewidth=3.2, foreground="white")]))
+        labels.append(r"$P_*$: $D_{\rm orb}=D_{\rm static}$")
+        if not minimal:
+            handles.append(Line2D([], [], color="k", lw=0.7, ls=(0, (3, 2))))
+            labels.append(r"$P_*$, 16th and 84th percentiles")
+        if full:
+            handles.append(Line2D([], [], ls="none", marker="v", ms=4.5, color="k",
+                                  mec="white"))
+            labels.append(r"$P_*$ below the grid")
     leg = fig.legend(handles, labels,
-                     loc="lower center", ncol=min(len(handles), 3), fontsize=FS_ANNOT - 1,
+                     loc="lower center", ncol=min(len(handles), 3 if nc >= 3 else 2),
+                     fontsize=FS_ANNOT - 1,
                      frameon=True,
                      bbox_to_anchor=(0.5, top + 0.03 / (1.0 + 2.15 * nr)),
                      facecolor="0.3", labelcolor="white", edgecolor="none")
     leg.set_zorder(40)
-    out = save_figure(fig, os.path.join(args.out, "D_xirel_ptE_two_luminous"))
+    out = save_figure(fig, os.path.join(args.out, args.name))
     plt.close(fig)
     print("saved:", *out)
 

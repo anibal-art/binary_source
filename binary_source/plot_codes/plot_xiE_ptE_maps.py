@@ -289,6 +289,12 @@ def main():
                     metavar=("QM", "QF"))
     ap.add_argument("--frontier-figure", nargs="+", default=None, metavar="SUMMARY",
                     help="figure of P*(xi_rel) from D_orb = D_static_pair, panels per u0")
+    ap.add_argument("--frontier-u0", type=float, nargs="+", default=[0.01, 0.3, 1.0],
+                    help="panels of --frontier-figure")
+    ap.add_argument("--frontier-clean", action="store_true",
+                    help="--frontier-figure: cut at xi_rel <= u0, no markers, no guide")
+    ap.add_argument("--frontier-name", default="frontier_pstar_xirel",
+                    help="output stem of --frontier-figure")
     ap.add_argument("--frontier-diagnostic", default=None, metavar="SUMMARY",
                     help="D_orb(P) and D_static_pair(P) at a few xi_rel (one pair, --terms-u0)")
     ap.add_argument("--static-pair-frontier", nargs="+", default=None, metavar="SUMMARY",
@@ -306,7 +312,10 @@ def main():
     if args.frontier_figure or args.frontier_diagnostic:
         apply_paper_style(usetex=not args.no_usetex)
         if args.frontier_figure:
-            print("saved:", *frontier_figure(args.frontier_figure, args.out))
+            print("saved:", *frontier_figure(args.frontier_figure, args.out,
+                                             u0_values=args.frontier_u0,
+                                             clean=args.frontier_clean,
+                                             name=args.frontier_name))
         if args.frontier_diagnostic:
             print("saved:", *frontier_diagnostic(args.frontier_diagnostic, args.out,
                                                  u0=args.terms_u0))
@@ -495,10 +504,12 @@ def static_pair_frontier(path, u0=0.3):
 FRONTIER_SLOPE = -0.5        # guide: orbital part ~ xi_rel, static part ~ xi_rel^2
 
 
-def frontier_figure(paths, outdir, u0_values=(0.01, 0.3, 1.0)):
+def frontier_figure(paths, outdir, u0_values=(0.01, 0.3, 1.0), clean=False,
+                    name="frontier_pstar_xirel"):
     """
     P*/tE (D_orb = D_static_pair) against xi_rel: one panel per u0, one curve per pair
     (median over random orientations, 16-84% band), with a xi^-1/2 guide.
+    clean=True: curves and bands cut at xi_rel <= u0, no markers, no guide.
     """
     data = []
     for path in paths:
@@ -507,8 +518,8 @@ def frontier_figure(paths, outdir, u0_values=(0.01, 0.3, 1.0)):
     u0s = [u for u in u0_values
            if any(np.min(np.abs(S["u0"] - u)) < 1e-9 for S, _, _ in data)]
     n = len(u0s)
-    fig, axes = plt.subplots(1, n, figsize=(fig_width(1.0), 2.7), sharey=True,
-                             squeeze=False)
+    fig, axes = plt.subplots(1, n, figsize=(fig_width(min(1.0, 0.4 * n)), 2.7),
+                             sharey=True, squeeze=False)
     cols = plt.cm.viridis(np.linspace(0.05, 0.85, len(data)))
     for c, u0 in enumerate(u0s):
         ax = axes[0, c]
@@ -518,18 +529,21 @@ def frontier_figure(paths, outdir, u0_values=(0.01, 0.3, 1.0)):
             med = np.nanmedian(pst[:, 1:], axis=1)
             p16, p84 = np.nanpercentile(pst[:, 1:], [16, 84], axis=1)
             B, eta = qm / (1 + qm), qf / (1 + qf)
-            ax.fill_between(xs, p16, p84, color=col, alpha=0.2, lw=0)
-            ax.plot(xs, med, "o-", color=col, ms=2.5, lw=LW_MAIN,
-                    label=rf"$({qm:g},{qf:g})$")
+            keep = xs <= u0 * (1 + 1e-9) if clean else np.ones(len(xs), bool)
+            ax.fill_between(xs[keep], p16[keep], p84[keep], color=col, alpha=0.2, lw=0)
+            ax.plot(xs[keep], med[keep], "-" if clean else "o-", color=col, ms=2.5,
+                    lw=LW_MAIN, label=rf"$({qm:g},{qf:g})$")
             print(f"u0={u0:g} (q_M,q_f)=({qm:g},{qf:g}) |B-eta|={abs(B - eta):.3f} "
                   f"eta(1-eta)={eta * (1 - eta):.3f} P*:",
                   " ".join(f"{p:.3g}" for p in med))
         xg = np.array([1.5e-3, 3e-2])
-        ax.plot(xg, 60.0 * (xg / xg[0]) ** FRONTIER_SLOPE, color="0.4", lw=LW_THIN,
-                ls="--")
-        ax.text(xg[-1], 60.0 * (xg[-1] / xg[0]) ** FRONTIER_SLOPE,
-                r"$\propto\xi_{\rm rel}^{-1/2}$", fontsize=FS_ANNOT - 2, color="0.3",
-                ha="left", va="center")
+        if not clean:
+            ax.plot(xg, 60.0 * (xg / xg[0]) ** FRONTIER_SLOPE, color="0.4", lw=LW_THIN,
+                    ls="--")
+        if not clean:
+            ax.text(xg[-1], 60.0 * (xg[-1] / xg[0]) ** FRONTIER_SLOPE,
+                    r"$\propto\xi_{\rm rel}^{-1/2}$", fontsize=FS_ANNOT - 2, color="0.3",
+                    ha="left", va="center")
         ax.set_xscale("log"); ax.set_yscale("log")
         ax.set_xlabel(r"$\xi_{\rm rel}$")
         ax.set_title(rf"$u_0={u0:g}$", fontsize=FS_ANNOT)
@@ -539,7 +553,7 @@ def frontier_figure(paths, outdir, u0_values=(0.01, 0.3, 1.0)):
     axes[0, -1].legend(title=r"$(q_M,q_f)$", fontsize=FS_ANNOT - 2,
                        title_fontsize=FS_ANNOT - 2, frameon=False, loc="upper right")
     fig.tight_layout()
-    out = save_figure(fig, os.path.join(outdir, "frontier_pstar_xirel"))
+    out = save_figure(fig, os.path.join(outdir, name))
     plt.close(fig)
     return out
 

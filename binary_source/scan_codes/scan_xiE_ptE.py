@@ -320,6 +320,9 @@ def main():
     ap.add_argument("--orientations", choices=("random", "sobol"), default="random",
                     help="random (default) or a scrambled Sobol sequence in the reduced "
                          "domain of orientations (directory tag _sobol)")
+    ap.add_argument("--directory", type=Path, default=None,
+                    help="with --summarize: directory of the run (results/final_<commit>/...), "
+                         "needed when the code has been committed since the run")
     ap.add_argument("--shard", type=int, nargs=2, default=None, metavar=("K", "N"),
                     help="run only tasks K, K+N, ...; then --summarize once")
     args = ap.parse_args()
@@ -370,6 +373,12 @@ def main():
         print("WARNING: repository has uncommitted changes; outputs will be "
               "marked dirty and not reused on a later run.")
 
+    if args.directory is not None:
+        if not args.summarize:
+            ap.error("--directory is only used with --summarize")
+        if not args.directory.is_dir():
+            ap.error(f"{args.directory} does not exist")
+        directory = args.directory
     if args.summarize:
         summarize(u0s, xis, ptes, geo, directory, q_pair)
         return

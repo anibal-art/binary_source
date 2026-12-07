@@ -120,3 +120,13 @@ k_local vs k_N differ by ~15% in c95 (~10% in D_det).
 - Pending: tE offsets explained with exact reference lines (barycenter and tangent at
   t0) instead of the first-order formula; one-luminous maps with Sobol orientations;
   robustness to weights A^-1, A^-2 for P\*; cases figure with u0 of star 1.
+
+## 8. Notes on running
+
+- The output directory is `results/final_<commit>/...`. After a new commit,
+  `--summarize` must be given the directory of the run with `--directory`;
+  otherwise it reads an empty directory of the new commit (all files missing).
+  On 2026-12-07 this produced empty summaries in `results/final_f8242a45a2a4/`
+  (removed); the background maps are in `results/final_9d0d874ecdb9/`.
+- `summarize()` reads the files with 32 threads and prints progress every 500 files
+  (commit f8242a4).

@@ -127,9 +127,8 @@ def panel_ddet(ax, power_path, summary_path, u0, g):
     ax.set_ylim(-0.02, 1.02)
     ax.set_xlabel(r"intrinsic $D_{\rm BSPL-PSPL}$")
     ax.set_ylabel(r"$3\sigma$ detection efficiency")
-    ax.legend(frameon=False, loc="center right", fontsize="x-small")
-    ax.text(0.97, 0.05, rf"$u_0={d['u0_grid'][iu]:g}$, $g={g:g}$", transform=ax.transAxes,
-            ha="right", va="bottom", fontsize="small")
+    ax.legend(frameon=False, loc="upper left", fontsize="x-small",
+              title=rf"$u_0={d['u0_grid'][iu]:g}$, $g={g:g}$", title_fontsize="x-small")
 
 
 def main():

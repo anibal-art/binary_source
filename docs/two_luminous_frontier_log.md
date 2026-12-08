@@ -303,3 +303,7 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   breaks the system latex).
 - plot_sec6_validation.py takes the output stem in --out:
   --out figures/release/roman_calibration.
+- Calibration panel (c): legend in the upper-left corner with (u0, g) as title. Offsets
+  panel (b): reference-line labels at the right end. Both figures regenerated with
+  --no-usetex, like the other figures of the manuscript (mathtext Computer Modern; the
+  usetex run embedded full Type 1 fonts and had no PNG without dvipng).

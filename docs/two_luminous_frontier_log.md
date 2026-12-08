@@ -295,3 +295,11 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   to y = 0.03, below the panel label.
 - PSPL offsets figure, panel (b): "barycenter" (American spelling, as in the text).
 - Both regenerated in figures/release.
+- paper_style.save_figure: on che there is no dvipng, which matplotlib needs for usetex
+  text in PNG output; the PNG preview is now the saved PDF rasterized with pdftoppm at
+  300 dpi (skipped with a warning if pdftoppm is missing). The system TeX Live also
+  lacks type1cm: installed in ~/texmf/tex/latex/type1cm from CTAN (latex type1cm.ins).
+  Run the figure scripts with LD_LIBRARY_PATH unset (the anaconda libstdc++ of spack
+  breaks the system latex).
+- plot_sec6_validation.py takes the output stem in --out:
+  --out figures/release/roman_calibration.

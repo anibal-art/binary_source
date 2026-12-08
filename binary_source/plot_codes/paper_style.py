@@ -16,6 +16,9 @@ q_f = q_M          dashed line
 F146 = 19/21/23    F146_STYLE
 """
 
+import shutil
+import subprocess
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -268,8 +271,19 @@ def save_figure(fig, path_stem, png=True, pdf=True):
         fig.savefig(path_stem.with_suffix(".pdf"), dpi=300)
         out.append(path_stem.with_suffix(".pdf"))
     if png:
-        fig.savefig(path_stem.with_suffix(".png"), dpi=300)
-        out.append(path_stem.with_suffix(".png"))
+        png_path = path_stem.with_suffix(".png")
+        if mpl.rcParams["text.usetex"] and shutil.which("dvipng") is None:
+            # matplotlib needs dvipng for usetex text in raster output; rasterize the PDF.
+            if pdf and shutil.which("pdftoppm"):
+                subprocess.run(["pdftoppm", "-png", "-r", "300", "-singlefile",
+                                str(path_stem.with_suffix(".pdf")), str(path_stem)],
+                               check=True)
+                out.append(png_path)
+            else:
+                warnings.warn(f"no dvipng or pdftoppm: {png_path} not written")
+        else:
+            fig.savefig(png_path, dpi=300)
+            out.append(png_path)
     return out
 
 

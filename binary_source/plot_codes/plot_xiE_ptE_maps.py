@@ -1043,7 +1043,7 @@ def bias_figure(S, outdir):
     ax_b.axhline(1.0, color="0.5", lw=LW_THIN, ls=":", zorder=1)
     ax_b.text(pte[0] * 1.3, 1.03, "tangent at $t_0$", fontsize=FS_ANNOT - 2, color="0.35",
               va="bottom")
-    ax_b.text(pte[0] * 1.3, 0.03, "barycentre", fontsize=FS_ANNOT - 2, color="0.35",
+    ax_b.text(pte[0] * 1.3, 0.03, "barycenter", fontsize=FS_ANNOT - 2, color="0.35",
               va="bottom")
     tan_x, tan_y, tan_c, report = [], [], [], {}
     for iu, u0 in enumerate(u0s):

@@ -287,3 +287,11 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   scatter: P(T > 11.07) from 0 to 0.30.
 - Panel (a) of the calibration figure now shows this pooled test (observed against
   nominal false-positive probability, 10% to 1e-3) instead of one node.
+
+## 19. Figure labels for the manuscript (2026-12-08)
+
+- Calibration figure, panel (a): axis labels shortened, "nominal $\alpha$" and
+  "measured false-positive rate" (the y label was cut in the PDF); 3-sigma tag moved
+  to y = 0.03, below the panel label.
+- PSPL offsets figure, panel (b): "barycenter" (American spelling, as in the text).
+- Both regenerated in figures/release.

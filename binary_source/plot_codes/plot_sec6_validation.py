@@ -73,11 +73,11 @@ def panel_h0(ax, directory):
     lim = np.array([5e-4, 0.2])
     ax.plot(lim, lim, color="0.5", lw=0.7, ls=":")
     ax.axvline(1.35e-3, color="0.7", lw=0.6, ls="--")
-    ax.text(1.45e-3, 0.12, r"$3\sigma$", fontsize="small", color="0.4")
+    ax.text(1.45e-3, 0.03, r"$3\sigma$", fontsize="small", color="0.4")
     ax.set_xscale("log"); ax.set_yscale("log")
     ax.set_xlim(*lim); ax.set_ylim(*lim)
-    ax.set_xlabel(r"nominal false-positive probability")
-    ax.set_ylabel(r"fraction of H0 realizations above")
+    ax.set_xlabel(r"nominal $\alpha$")
+    ax.set_ylabel(r"measured false-positive rate")
     ax.legend(frameon=False, loc="lower right", fontsize="x-small", handletextpad=0.3)
     for m in style:
         row = pooled[m][np.argmin(np.abs(pooled[m][:, 0] - 1.35e-3))]

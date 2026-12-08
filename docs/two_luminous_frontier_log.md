@@ -275,4 +275,15 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
 - New `validation/check_h0_thresholds.py` (reads the node JSON files only): per node,
   5% critical values from the realizations, GV k_local, GV k_N and Wilks, and 3-sigma
   values of both GV versions; pooled false-positive fraction at 5%, 1% and 3 sigma for
-  each method. Results: pending.
+  each method. Results (commit e3386f1, 63 nodes, 3150 realizations), fraction above each
+  node's critical value:
+  | nominal | expected | GV k_local | GV k_N | Wilks chi2_5 |
+  | 5% | 157.5 | 70 (2.2%) | 182 (5.8%) | 415 (13.2%) |
+  | 1% | 31.5 | 15 (0.48%) | 43 (1.37%) | 95 (3.0%) |
+  | 3 sigma (1.35e-3) | 4.3 | 4 (0.13%) | 10 (0.32%) | 18 (0.57%) |
+  Wilks gives 2.6-4 times the nominal false positives. GV k_local is conservative at 5%
+  and 1% and nominal at 3 sigma, the level of D_det: D_det and Table tab:Ddet stand.
+  GV k_N is close at 5% but 2.4 times nominal at 3 sigma. Single nodes (50 realizations)
+  scatter: P(T > 11.07) from 0 to 0.30.
+- Panel (a) of the calibration figure now shows this pooled test (observed against
+  nominal false-positive probability, 10% to 1e-3) instead of one node.

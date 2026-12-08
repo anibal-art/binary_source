@@ -16,7 +16,7 @@ over `results/`: the map directories hold hundreds of thousands of files; use
 | Detection efficiency (3 sigma, 5%) on the (xi_E, P/tE) grid | `results/roman_sec6_final/sec6_power_xi_kh1.npz`, `sec6_power_xi_kh1_boundary.csv` | `roman_sec6_power.py --k-h1 6.21` with the two inputs above |
 | D_det (intrinsic D on the efficiency-0.5 contour), g = 0 and blended | `results/roman_sec6_final/ddet_dark.csv`, `ddet_dark_blend.csv` | `roman_sec6_power.py --ddet` (with the intrinsic summary `results/final_52468b04987a/xiE_ptE_maps_u0_0p01_0p3_1_refine2/summary_xiE_ptE.npz`) |
 | Validation figure | `results/roman_sec6_final/figures/sec6_validation.{pdf,png}` | `binary_source/plot_codes/plot_sec6_validation.py --cells results/roman_sec6_final/validation/cells.json` |
-| Calibration figure (Appendix D) | `figures/release/roman_calibration.{pdf,png}` | `plot_sec6_validation.py --cells results/roman_sec6_final/validation/cells.json --h0-json results/roman_lrt/gv_sec6_h0_final/gross_vitells_h0_tE30_te30_m21_u04_pi0.json --power results/roman_sec6_final/sec6_power_xi_kh1.npz --summary <intrinsic summary>` |
+| Calibration figure (Appendix D) | `figures/release/roman_calibration.{pdf,png}` | `plot_sec6_validation.py --cells results/roman_sec6_final/validation/cells.json --h0-dir results/roman_lrt/gv_sec6_h0_final --power results/roman_sec6_final/sec6_power_xi_kh1.npz --summary <intrinsic summary>` |
 
 Numbers quoted in the manuscript from these files: docs/two_luminous_frontier_log.md,
 section 6.

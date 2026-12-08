@@ -19,9 +19,9 @@ Output: <out>.{pdf,png}, two panels
     (b) measured against predicted power, cell by cell (each with its own c),
         for k = k_H1 (filled) and k = H0 k_local (open); diagonal = agreement.
 
-With --h0-json NODE.json --power POWER.npz --summary SUMMARY.npz: three panels for the
-calibration appendix, (a) H0 survival P(T > c) of one node with the Gross-Vitells tail
-and Wilks chi2_5, (b) the panel (a) above, (c) orientation-mean 3-sigma efficiency of the
+With --h0-dir DIRECTORY --power POWER.npz --summary SUMMARY.npz: three panels for the
+calibration appendix, (a) pooled false-positive test of the H0 thresholds over all nodes
+(Gross-Vitells k_local, k_N, Wilks chi2_5), (b) the panel (a) above, (c) orientation-mean 3-sigma efficiency of the
 (xi_E, P/tE) power grid against the intrinsic median D (--u0, --g), one colour per F146,
 with D_det at efficiency 0.5.
 
@@ -51,35 +51,40 @@ from paper_style import C_GREEN  # noqa: E402
 D_BINS = np.logspace(-6, 0, 37)
 
 
-def panel_h0(ax, path):
-    """Empirical P(T > c) of one H0 node, Gross-Vitells tail and Wilks chi2_5."""
-    o = json.loads(Path(path).read_text())
-    T = np.sort(np.asarray(o["T"], float))
-    n = len(T)
-    c = np.linspace(0.0, max(30.0, 1.1 * T.max()), 600)
-    emp = 1.0 - np.arange(1, n + 1) / n
-    ax.step(T, np.maximum(emp, 0.5 / n), where="post", color="k", lw=1.0,
-            label="H0 realizations")
-    tail = c >= o["c0"]
-    ax.plot(c[tail], gv_sf(c[tail], o["N_c0"], o["k_local"], o["c0"]), color=C_VERMILION,
-            lw=1.2, label="Gross-Vitells tail")
-    ax.plot(c, stats.chi2.sf(c, 5), color=C_BLUE, lw=1.0, ls="--", label=r"Wilks $\chi^2_5$")
-    c05 = float(o["c_crit_gv_klocal"])
-    c3s = float(o["c_crit_extra"]["0.00135"]["gv_klocal"])
-    for a, cc in ((0.05, c05), (1.35e-3, c3s)):
-        ax.axhline(a, color="0.6", lw=0.6, ls=":")
-        ax.plot([cc], [a], "o", ms=3.5, color=C_VERMILION, zorder=5)
-    ax.set_yscale("log")
-    ax.set_ylim(5e-4, 1.2)
-    ax.set_xlim(0, c[-1])
-    ax.set_xlabel(r"$c$")
-    ax.set_ylabel(r"$P(T>c)$ under H0")
-    ax.legend(frameon=False, loc="upper right", fontsize="x-small")
-    wilks05 = float(stats.chi2.isf(0.05, 5))
-    print(f"H0 node {o.get('config_id', path)}: n = {n}, k_local = {o['k_local']:.2f}, "
-          f"N(c0) = {o['N_c0']:.3g}, c0 = {o['c0']:g}; thresholds GV: 5% {c05:.2f}, "
-          f"3 sigma {c3s:.2f}; Wilks 5% {wilks05:.2f}, empirical P(T > {wilks05:.2f}) = "
-          f"{np.mean(T > wilks05):.3f}")
+def panel_h0(ax, directory):
+    """Pooled false-positive test of the H0 thresholds over all nodes of `directory`."""
+    from binary_source.validation.check_h0_thresholds import load_nodes, pooled_fractions
+    nodes = load_nodes(directory)
+    alphas = np.array([0.1, 0.05, 0.02, 0.01, 5e-3, 2e-3, 1.35e-3, 1e-3])
+    pooled = pooled_fractions(nodes, alphas)
+    n_all = int(pooled["Wilks"][0, 2])
+    style = {"GV k_local": (C_VERMILION, "o", "Gross-Vitells, $k_{\\rm local}$"),
+             "GV k_N": (C_GREEN, "s", "Gross-Vitells, $k_N$"),
+             "Wilks": (C_BLUE, "^", r"Wilks $\chi^2_5$")}
+    for j, (m, (col, mk, lab)) in enumerate(style.items()):
+        a, k, n, f, lo, hi = pooled[m].T
+        x = a * (1.0 + 0.06 * (j - 1))                    # small offsets, no overlap
+        up = f > 0
+        ax.errorbar(x[up], f[up], yerr=[f[up] - lo[up], hi[up] - f[up]], fmt=mk, ms=3.5,
+                    color=col, mfc=col, lw=0.8, capsize=0, label=lab)
+        if (~up).any():                                   # none above: 68% upper limit
+            ax.errorbar(x[~up], hi[~up], yerr=0.3 * hi[~up], uplims=True, fmt="none",
+                        color=col, lw=0.8)
+    lim = np.array([5e-4, 0.2])
+    ax.plot(lim, lim, color="0.5", lw=0.7, ls=":")
+    ax.axvline(1.35e-3, color="0.7", lw=0.6, ls="--")
+    ax.text(1.45e-3, 0.12, r"$3\sigma$", fontsize="small", color="0.4")
+    ax.set_xscale("log"); ax.set_yscale("log")
+    ax.set_xlim(*lim); ax.set_ylim(*lim)
+    ax.set_xlabel(r"nominal false-positive probability")
+    ax.set_ylabel(r"fraction of H0 realizations above")
+    ax.legend(frameon=False, loc="lower right", fontsize="x-small", handletextpad=0.3)
+    for m in style:
+        row = pooled[m][np.argmin(np.abs(pooled[m][:, 0] - 1.35e-3))]
+        row5 = pooled[m][np.argmin(np.abs(pooled[m][:, 0] - 0.05))]
+        print(f"H0 pooled ({len(nodes)} nodes, {n_all} realizations) {m}: 5% -> {row5[3]:.4f}, "
+              f"3 sigma -> {int(row[1])} above = {row[3]:.4f} [{row[4]:.4f}, {row[5]:.4f}] "
+              f"(expected {1.35e-3 * n_all:.1f})")
 
 
 def panel_ddet(ax, power_path, summary_path, u0, g):
@@ -132,15 +137,15 @@ def main():
     ap.add_argument("--cells", type=Path, required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--no-usetex", action="store_true")
-    ap.add_argument("--h0-json", default=None, help="one H0 node of lrt_gross_vitells.py")
+    ap.add_argument("--h0-dir", default=None, help="directory of the H0 node JSON files")
     ap.add_argument("--power", default=None, help="roman_sec6_power.py (xi_E, P/tE) power npz")
     ap.add_argument("--summary", default=None, help="intrinsic summary_xiE_ptE.npz")
     ap.add_argument("--u0", type=float, default=0.3)
     ap.add_argument("--g", type=float, default=0.0)
     args = ap.parse_args()
-    calib = args.h0_json is not None
+    calib = args.h0_dir is not None
     if calib and not (args.power and args.summary):
-        ap.error("--h0-json needs --power and --summary")
+        ap.error("--h0-dir needs --power and --summary")
     apply_paper_style(usetex=not args.no_usetex)
 
     spec = json.loads(args.cells.read_text())
@@ -168,7 +173,7 @@ def main():
     if calib:
         fig, (hx, ax, dx) = plt.subplots(1, 3, figsize=(fig_width(1.0), fig_width(0.36)),
                                          constrained_layout=True)
-        panel_h0(hx, args.h0_json)
+        panel_h0(hx, args.h0_dir)
         panel_label(hx, "a")
         panel_ddet(dx, args.power, args.summary, args.u0, args.g)
         panel_label(dx, "c")

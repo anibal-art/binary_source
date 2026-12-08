@@ -59,7 +59,7 @@ def panel_h0(ax, path):
     c = np.linspace(0.0, max(30.0, 1.1 * T.max()), 600)
     emp = 1.0 - np.arange(1, n + 1) / n
     ax.step(T, np.maximum(emp, 0.5 / n), where="post", color="k", lw=1.0,
-            label=f"H0 realizations ({n})")
+            label="H0 realizations")
     tail = c >= o["c0"]
     ax.plot(c[tail], gv_sf(c[tail], o["N_c0"], o["k_local"], o["c0"]), color=C_VERMILION,
             lw=1.2, label="Gross-Vitells tail")
@@ -192,7 +192,7 @@ def main():
     ax.set_ylim(-0.02, 1.02)
     ax.set_xlim(0, lg[-1])
     if calib:
-        ax.legend(frameon=False, loc="center right", fontsize="x-small", handlelength=1.5)
+        ax.legend(frameon=False, loc="lower right", fontsize="x-small", handlelength=1.5)
     else:
         ax.legend(frameon=False, loc="lower right")
     panel_label(ax, "b" if calib else "a")

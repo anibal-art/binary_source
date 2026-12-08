@@ -255,3 +255,10 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   companion line, the longest period at which it lies on the detectable side of the
   Roman contour (F146 = 21, g = 0); these are the numbers for the text (the earlier
   "brown dwarf detectable up to 130-240 d" came from the D = 1e-3 contour, not from Roman).
+- Crossings with the Roman contour (F146 = 21, g = 0, tE = 30 d; commit a8caa4f): longest
+  period at which each companion line is detectable. u0 = 0.01: brown dwarf 338 d, white
+  dwarf 1785 d, neutron star 2751 d, 10 and 60 Msun black holes beyond the resolved range
+  (P/tE = 176, 5290 d). u0 = 0.3: 193, 1093, 1694, 3535 d, and the 60 Msun hole beyond
+  P/tE = 139 (4177 d). u0 = 1: 39, 313, 505, 1078 d, and beyond P/tE = 54 (1624 d).
+  For u0 = 0.01 the contour is resolved only for P/tE >= 4.
+- Panel (b) legend moved to the lower right; panel (a) legend without the count.

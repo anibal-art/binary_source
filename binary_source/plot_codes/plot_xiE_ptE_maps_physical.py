@@ -124,6 +124,7 @@ def print_crossings(u0s, xi, pte, Dmed):
 
 
 ROMAN_COLOR = "#E69F00"
+ROMAN_LABEL_PTE = 30.0     # P/tE where the "Roman" label sits on the contour
 ROMAN_STYLES = ("-.", ":", "--")
 
 
@@ -159,6 +160,26 @@ def draw_roman(ax, u0, contours, f146s):
         ax.plot(x50, pt, color=ROMAN_COLOR, lw=LW_MAIN + 0.2, ls=ls, zorder=14,
                 path_effects=halo(2.0, "black"))
         avoid.append(np.c_[x50, pt])
+        if pt.min() <= ROMAN_LABEL_PTE <= pt.max():
+            x_at = 10 ** np.interp(np.log10(ROMAN_LABEL_PTE), np.log10(pt), np.log10(x50))
+            text = "Roman" if len(f146s) == 1 else rf"Roman {m:g}"
+            base.label_on_curve(ax, x50, pt, x_at, text, ROMAN_COLOR, above=True, dark=True,
+                                fontsize=FS_ANNOT - 2)
+        for label, m2, *_ in COMPANIONS:
+            det = companion_xi(pt, m2) >= x50          # detectable side of the contour
+            if not det.any():
+                print(f"    {label:13s}: not detectable for P/tE {pt.min():.3g}-{pt.max():.3g}")
+                continue
+            j = int(np.flatnonzero(det)[-1])
+            if j == len(pt) - 1:
+                p_last, note = pt[-1], " (detectable up to the end of the resolved range)"
+            else:                                      # log-interpolate the crossing
+                f = np.log(companion_xi(pt[j:j + 2], m2) / x50[j:j + 2])
+                p_last = float(np.exp(np.interp(0.0, [f[1], f[0]],
+                                                np.log([pt[j + 1], pt[j]]))))
+                note = ""
+            print(f"    {label:13s}: detectable up to P/tE = {p_last:.3g} "
+                  f"(P = {p_last * REF_TE:.0f} d for tE = {REF_TE:g} d){note}")
         print(f"  Roman F146={m:g} u0={u0:g}: resolved for P/tE {pt.min():.3g}-{pt.max():.3g} "
               f"({len(pt)} nodes), median D_det {np.median(dd):.3g} "
               f"[{dd.min():.3g}, {dd.max():.3g}]")
@@ -256,12 +277,6 @@ def main():
         ax.text(0.19, 0.95, rf"$u_0={u0:g}$", transform=ax.transAxes, ha="left", va="top",
                 color="white", fontsize=FS_ANNOT, zorder=30, path_effects=halo(1.5, "black"))
     base.top_colorbar(fig, cax, pcm, D_LABEL)
-    if roman:
-        handles = [plt.Line2D([], [], color=ROMAN_COLOR, lw=LW_MAIN + 0.2, ls=ls)
-                   for _, ls in zip(args.roman_f146, ROMAN_STYLES)]
-        labels = [rf"Roman, F146$={m:g}$" for m in args.roman_f146]
-        axes[0].legend(handles, labels, loc="lower right", fontsize=FS_ANNOT - 2,
-                       framealpha=0.8, handlelength=2.2)
     out = save_figure(fig, os.path.join(args.out, "D_xiE_ptE_three_u0_physical"))
     plt.close(fig)
     print("saved:", *out)

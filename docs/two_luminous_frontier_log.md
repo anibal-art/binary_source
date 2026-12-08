@@ -245,3 +245,13 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   (k_H1 = 6.21 and H0 k_local); (c) 3-sigma efficiency against the intrinsic median D at
   u0 = 0.3, g = 0, per F146, with D_det at efficiency 0.5. Inputs:
   docs/roman_results_index.md. Output: figures/release/roman_calibration.{pdf,png}.
+
+## 17. Roman figures: legends and the brown-dwarf crossing (2026-12-07)
+
+- Calibration figure: in panel (b) the legend ran out of the axes and its markers for
+  "5%" and "3 sigma" were drawn at lambda ~ 0 (they are not cells: the validation has no
+  cell with lambda < 3). Legends moved inside free areas in (a), (b), (c).
+- Figure 3: the Roman contour is labelled on the curve. The console prints, for each
+  companion line, the longest period at which it lies on the detectable side of the
+  Roman contour (F146 = 21, g = 0); these are the numbers for the text (the earlier
+  "brown dwarf detectable up to 130-240 d" came from the D = 1e-3 contour, not from Roman).

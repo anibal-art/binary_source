@@ -74,7 +74,7 @@ def panel_h0(ax, path):
     ax.set_xlim(0, c[-1])
     ax.set_xlabel(r"$c$")
     ax.set_ylabel(r"$P(T>c)$ under H0")
-    ax.legend(frameon=False, loc="lower left", fontsize="small")
+    ax.legend(frameon=False, loc="upper right", fontsize="x-small")
     wilks05 = float(stats.chi2.isf(0.05, 5))
     print(f"H0 node {o.get('config_id', path)}: n = {n}, k_local = {o['k_local']:.2f}, "
           f"N(c0) = {o['N_c0']:.3g}, c0 = {o['c0']:g}; thresholds GV: 5% {c05:.2f}, "
@@ -122,7 +122,7 @@ def panel_ddet(ax, power_path, summary_path, u0, g):
     ax.set_ylim(-0.02, 1.02)
     ax.set_xlabel(r"intrinsic $D_{\rm BSPL-PSPL}$")
     ax.set_ylabel(r"$3\sigma$ detection efficiency")
-    ax.legend(frameon=False, loc="upper left", fontsize="small")
+    ax.legend(frameon=False, loc="center right", fontsize="x-small")
     ax.text(0.97, 0.05, rf"$u_0={d['u0_grid'][iu]:g}$, $g={g:g}$", transform=ax.transAxes,
             ha="right", va="bottom", fontsize="small")
 
@@ -191,7 +191,10 @@ def main():
     ax.set_ylabel("Detection efficiency")
     ax.set_ylim(-0.02, 1.02)
     ax.set_xlim(0, lg[-1])
-    ax.legend(frameon=False, loc="lower right", fontsize="small" if calib else None)
+    if calib:
+        ax.legend(frameon=False, loc="center right", fontsize="x-small", handlelength=1.5)
+    else:
+        ax.legend(frameon=False, loc="lower right")
     panel_label(ax, "b" if calib else "a")
 
     for k_use, mfc, lab in (() if calib else ((k1, None, rf"$k = {k1:.1f}$"), (k0, "white", r"$k$ (PSPL curves)"))):

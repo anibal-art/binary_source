@@ -263,3 +263,16 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   For u0 = 0.01 the contour is resolved only for P/tE >= 4.
 - Panel (b) legend moved to the lower right; panel (a) legend without the count.
 - Panel (b): dashed-curve label shortened to "k = 3.9" (H0 k_local, in the caption) so the legend fits the empty corner.
+
+## 18. H0 thresholds: Gross-Vitells against the realizations (2026-12-07)
+
+- In panel (a) of the calibration figure (node F146 = 21, u0 = 0.27, g = 0) the H0
+  realizations lie between Wilks chi2_5 and the Gross-Vitells tail with k_local, closer
+  to Wilks: empirical 5% critical value ~13.5, Wilks 11.07 (6% of the realizations
+  above), Gross-Vitells k_local 15.55. Gross-Vitells with k_local overestimates the
+  tail there by about a factor 2, so the thresholds and D_det are conservative. At the
+  node F146 = 19, smallest u0, P(T > 11.07) was ~0.15: the behaviour depends on the node.
+- New `validation/check_h0_thresholds.py` (reads the node JSON files only): per node,
+  5% critical values from the realizations, GV k_local, GV k_N and Wilks, and 3-sigma
+  values of both GV versions; pooled false-positive fraction at 5%, 1% and 3 sigma for
+  each method. Results: pending.

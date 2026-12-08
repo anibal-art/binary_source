@@ -186,7 +186,8 @@ def main():
         ax.errorbar(lam, mm, yerr=[mm - ci[:, 0], ci[:, 1] - mm], fmt=mk, ms=3.5, color=col,
                     mfc=col if mk == "o" else "white", lw=0.8, capsize=0, label=lab)
     ax.plot([], [], color="0.3", lw=1.2, label=rf"$k = {k1:.1f}$")
-    ax.plot([], [], color="0.3", lw=1.0, ls="--", label=rf"$k = {np.median(k0):.1f}$ (PSPL curves)")
+    ax.plot([], [], color="0.3", lw=1.0, ls="--",
+            label=rf"$k = {np.median(k0):.1f}$" + ("" if calib else " (PSPL curves)"))
     ax.set_xlabel(r"$\lambda$")
     ax.set_ylabel("Detection efficiency")
     ax.set_ylim(-0.02, 1.02)

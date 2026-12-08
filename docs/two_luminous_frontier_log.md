@@ -262,3 +262,4 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   P/tE = 139 (4177 d). u0 = 1: 39, 313, 505, 1078 d, and beyond P/tE = 54 (1624 d).
   For u0 = 0.01 the contour is resolved only for P/tE >= 4.
 - Panel (b) legend moved to the lower right; panel (a) legend without the count.
+- Panel (b): dashed-curve label shortened to "k = 3.9" (H0 k_local, in the caption) so the legend fits the empty corner.

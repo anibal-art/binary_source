@@ -325,3 +325,16 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   P/tE = 1.6, ~1e-3 for P/tE >= 10, consistent with P* <~ 2.4 tE.
 - r = sqrt(lambda)/(D SNR): median 0.24-0.30 for the pairs at u0 = 0.01, 0.74-0.85 at
   u0 = 0.3, 0.49-0.54 at u0 = 1.
+
+## 21. Split-half validation of the one-luminous H0 thresholds (2026-12-09)
+
+- Profiles of gv_sec6_h0_final: results/roman_lrt/gv_sec6_h0_v1/omega_profile (2700, 54 nodes)
+  and gv_sec6_h0_u6_v1/omega_profile (450, u0 node 6); rerun of lrt_gross_vitells.py
+  --group-by-config --validate into results/roman_lrt/gv_sec6_h0_final_validation/
+  reproduces k_local and N(c0) of the 63 final node JSONs exactly (0 differences).
+- GV k_local, 3150 light curves, in-sample / split-half (fitted on one half, counted on
+  the other): 5% -> 70 (2.2%) / 80 (2.5%); 2.7e-3 -> 7 / 8 (8.5 expected);
+  3 sigma (1.35e-3) -> 4 / 5 (4.3 expected).
+- Homogeneity of the 95% critical value over nodes: chi2 = 221.5 / 62 (p = 9e-20),
+  range 11.9-18.5: per-node thresholds are needed (as used).
+- Manuscript (Appendix D): one sentence with the split-half numbers.

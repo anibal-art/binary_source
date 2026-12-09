@@ -338,3 +338,10 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
 - Homogeneity of the 95% critical value over nodes: chi2 = 221.5 / 62 (p = 9e-20),
   range 11.9-18.5: per-node thresholds are needed (as used).
 - Manuscript (Appendix D): one sentence with the split-half numbers.
+
+## 22. Leave-one-out check of k_H1 (2026-12-09)
+
+- roman_sec6_power.fit_k_h1 now also refits k without each validation cell and predicts
+  the left-out cell at 5% and 3 sigma ("loo" in *_k_h1.json), plus the in-sample Pearson
+  chi2 at 3 sigma ("pearson_3s"). k_h1 and the earlier fields are unchanged.
+- Runs on copies of the cells files (*_loo.json) so the files used by the figures stay.

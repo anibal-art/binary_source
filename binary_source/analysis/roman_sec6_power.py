@@ -285,17 +285,29 @@ def fit_k_h1(cells, T, dest):
     use = [(c, np.asarray(T[cid])) for cid, c in cells.items() if len(T[cid])]
     ks = np.arange(1.0, 12.0001, 0.01)
 
-    def nll(k):
-        s = 0.0
-        for c, t in use:
-            p = np.clip(stats.ncx2.sf(c["c_alpha05"], k, c["lambda"]), 1e-12, 1 - 1e-12)
+    def nll_curve(sample):
+        L = np.zeros(ks.size)
+        for c, t in sample:
+            p = np.clip(stats.ncx2.sf(c["c_alpha05"], ks, c["lambda"]), 1e-12, 1 - 1e-12)
             m = int((t > c["c_alpha05"]).sum())
-            s -= m * np.log(p) + (len(t) - m) * np.log(1 - p)
-        return s
+            L -= m * np.log(p) + (len(t) - m) * np.log(1 - p)
+        return L
 
-    L = np.array([nll(k) for k in ks])
+    L = nll_curve(use)
     k_best = float(ks[np.argmin(L)])
     inside = ks[2 * (L - L.min()) <= 1.0]
+
+    # leave-one-out: refit k without each cell, predict that cell at 5% and 3 sigma
+    loo = []
+    for i, (c, t) in enumerate(use):
+        k_i = float(ks[np.argmin(nll_curve(use[:i] + use[i + 1:]))])
+        row = {"config_id": c["config_id"], "n": int(len(t)), "lambda": float(c["lambda"]), "k_loo": k_i}
+        for tag, key in (("05", "c_alpha05"), ("3s", "c_3sigma")):
+            pr = float(stats.ncx2.sf(c[key], k_i, c["lambda"]))
+            me = float((t > c[key]).mean())
+            sd = np.sqrt(max(pr * (1 - pr), 1e-12) / len(t))
+            row.update({f"pred{tag}": pr, f"meas{tag}": me, f"z{tag}": float((me - pr) / sd)})
+        loo.append(row)
 
     def pearson(kfun):
         chi, dof = 0.0, 0
@@ -309,6 +321,12 @@ def fit_k_h1(cells, T, dest):
 
     chi_h1, dof_h1 = pearson(lambda c: k_best)
     chi_h0, dof_h0 = pearson(lambda c: c["k_local"])
+    chi_3s, dof_3s = 0.0, 0
+    for c, t in use:   # in-sample Pearson chi2 at 3 sigma with k_H1
+        pr = float(stats.ncx2.sf(c["c_3sigma"], k_best, c["lambda"]))
+        if 0.0 < pr < 1.0 and len(t) * min(pr, 1 - pr) >= 1.0:
+            chi_3s += (float((t > c["c_3sigma"]).mean()) - pr) ** 2 / (pr * (1 - pr) / len(t))
+            dof_3s += 1
     moment = float(np.mean(np.concatenate([t - c["lambda"] for c, t in use])))
     res = {"k_h1": k_best, "k_h1_68": [float(inside.min()), float(inside.max())],
            "k_h1_moment_mean_T_minus_lambda": moment,
@@ -316,8 +334,21 @@ def fit_k_h1(cells, T, dest):
            "pearson_p_k_h1": float(stats.chi2.sf(chi_h1, max(dof_h1 - 1, 1))),
            "pearson_chi2_k_local": chi_h0, "pearson_dof_k_local": dof_h0,
            "pearson_p_k_local": float(stats.chi2.sf(chi_h0, max(dof_h0, 1))),
-           "n_cells": len(use)}
+           "n_cells": len(use),
+           "pearson_3s": {"chi2": chi_3s, "dof": dof_3s},
+           "loo": loo}
     dest.write_text(json.dumps(res, indent=2) + "\n")
+    print(f"{'left-out cell':>22} {'k_loo':>6} {'lam':>6} | {'pred05':>6} {'meas05':>6} {'z05':>5} | "
+          f"{'pred3s':>6} {'meas3s':>6} {'z3s':>5}")
+    for r in loo:
+        print(f"{r['config_id']:>22} {r['k_loo']:6.2f} {r['lambda']:6.2f} | {r['pred05']:6.3f} "
+              f"{r['meas05']:6.3f} {r['z05']:5.2f} | {r['pred3s']:6.3f} {r['meas3s']:6.3f} {r['z3s']:5.2f}")
+    mid = [r for r in loo if 0.2 <= r["pred3s"] <= 0.8]
+    print(f"leave-one-out: k_loo {min(r['k_loo'] for r in loo):.2f}-{max(r['k_loo'] for r in loo):.2f}; "
+          f"max |z| 5% {max(abs(r['z05']) for r in loo):.2f}, 3 sigma {max(abs(r['z3s']) for r in loo):.2f}; "
+          f"cells with predicted 3-sigma efficiency 0.2-0.8: {len(mid)}, "
+          f"mean (meas - pred) {np.mean([r['meas3s'] - r['pred3s'] for r in mid]) if mid else float('nan'):+.3f}")
+    print(f"in-sample Pearson chi2 at 3 sigma with k_H1: {chi_3s:.1f} / {dof_3s} cells")
     print(f"\nk_H1 (max. likelihood, alpha 5% counts) = {k_best:.2f} "
           f"[{inside.min():.2f}, {inside.max():.2f}] 68%;  moment mean(T - lambda) = {moment:.2f}")
     print(f"Pearson chi2: k_H1 {chi_h1:.1f} / {dof_h1 - 1} dof (p = {res['pearson_p_k_h1']:.2f});  "

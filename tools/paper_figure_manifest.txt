@@ -1,16 +1,21 @@
-figures/figures_lightcurves/example_1.png
-figures/figures_lightcurves/example_2_confused.png
-figures/current/D_heatmap_tE30_complete_contour.pdf
-figures/current/D_contours_many_tE_complete.pdf
-figures/current/paper_tE_bias_D_contours_tE30.pdf
-figures/current/paper_u0_tE_correlated_bias_tE30.pdf
-figures/current/qmass_qflux_D_map.pdf
-figures/current/photocenter_scaling.pdf
-figures/current/physical_qM_qf_PARSECF146.pdf
-figures/current/physical_photocenter_suppression_PARSECF146.pdf
-figures/current/qmass_qflux_biases.pdf
-figures/current/roman_intrinsic_comparison.pdf
-figures/appendix/optimizer_stratified_refit_audit.pdf
-figures/appendix/window_sensitivity.pdf
-figures/appendix/roman_te_bound_validation.pdf
-figures/appendix/geometry_robustness_appendix.pdf
+# Figures of the manuscript (Draft v41), in order. Paths in this repository.
+# Fig. 1: light curves for three u0 (generating script not in the repository yet)
+figures/figures_lightcurves/u0_peak_examples.png
+# Fig. 2: gallery of BSPL light curves (plot_lightcurve_examples.py --gallery)
+figures/figures_lightcurves/bspl_gallery.pdf
+# Fig. 3: D maps, one luminous source, physical lines and Roman contour (plot_xiE_ptE_maps_physical.py)
+figures/release/D_xiE_ptE_three_u0_physical.pdf
+# Fig. 4: PSPL offsets (plot_xiE_ptE_maps.py --biases)
+figures/release/PSPL_biases_one_luminous.pdf
+# Fig. 5: two luminous sources, main maps (plot_xirel_ptE_two_luminous.py)
+figures/release/D_xirel_ptE_two_luminous_main.pdf
+# Fig. 6: transition period P* (plot_xiE_ptE_maps.py --frontier)
+figures/release/frontier_pstar_xirel_clean.pdf
+# Fig. 7: (q_M, q_f) orientations
+figures/release/qmass_qflux_orientations.pdf
+# Fig. 8: two luminous sources, appendix maps (plot_xirel_ptE_two_luminous.py)
+figures/release/D_xirel_ptE_two_luminous_appendix.pdf
+# Fig. 9: Roman calibration (plot_sec6_validation.py)
+figures/release/roman_calibration.pdf
+# Fig. 10: Roman efficiency, two luminous sources (plot_sec6_power_xiE_ptE.py --pairs-power)
+figures/release/sec6_pairs_power_xirel_ptE.pdf

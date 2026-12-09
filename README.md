@@ -34,41 +34,34 @@ The central question is:
 
 The repository contains three related analyses:
 
-1. **Intrinsic BSPL–PSPL degeneracy**
-   - Compare noiseless BSPL light curves with their best PSPL fits.
-   - Main mismatch metric:
+1. **Intrinsic BSPL–PSPL degeneracy (one luminous source)**
+   - Compare noiseless BSPL light curves with their best PSPL fits (free t0, u0, tE; source
+     flux of the BSPL event, no blend), 10^4 uniform epochs in t0 ± 3.5 tE.
+   - Mismatch metric of the manuscript:
      \[
-     D \equiv
-     \frac{\int |A_{\rm BSPL}(t)-A_{\rm PSPL}(t)|\,dt}
-          {\int A_{\rm BSPL}(t)\,dt}
+     D_{\rm BSPL-PSPL}=\min_{t_0,u_0,t_E}
+     \left[\frac{\sum_i w_i\,[A_{\rm BSPL}(t_i)-A_{\rm PSPL}(t_i)]^2}
+                {\sum_i w_i\,[A_{\rm BSPL}(t_i)-1]^2}\right]^{1/2},
      \]
-     or the equivalent implementation used by the production scripts.
+     with uniform weights; \(\sqrt{\Delta\chi^2}=D\,{\rm SNR}_{\rm event}\) for uniform
+     uncertainties and fixed fluxes.
+   - D and the PSPL offsets depend only on (u0, xi_E, P/tE, orientation); offsets of tE lie
+     between the barycenter line and the line tangent to the orbit at t0.
 
-2. **Two-luminous-source / photocenter analysis**
-   - Explore dependence on mass ratio \(q_M\) and flux ratio \(q_f\).
-   - The first-order photocenter contribution is proportional to
-     \[
-     C_{\rm ph}
-     =
-     \frac{q_M-q_f}{(1+q_M)(1+q_f)}.
-     \]
-   - The locus \(q_f=q_M\) cancels the first-order photocenter term, but it is **not an exact BSPL–PSPL degeneracy**.
-   - In the small-separation limit, the remaining deviation scales as
-     \[
-     D_{\rm BSPL-PSPL}\propto \xi_{\rm rel}^2.
-     \]
-     For \(\xi_{\rm rel}\gtrsim1\), higher-order terms can still produce strongly distinguishable light curves.
+2. **Two luminous sources**
+   - Below a transition period P*, D equals that of one luminous source moving with the
+     centroid amplitude \(\xi_{\rm ph}=|B-\eta|\,\xi_{\rm rel}\) (for u0 >~ 0.3); above it,
+     D is that of a static pair and no longer depends on the period.
+   - P* is where D_orb (BSPL vs best static pair) equals D_static (static pair vs PSPL).
 
 3. **Roman detectability**
-   - Compute the Asimov separation
-     \[
-     \Delta\chi^2
-     =
-     \chi^2_{\rm PSPL}
-     -
-     \chi^2_{\rm BSPL},
-     \]
-     where the BSPL truth is noiseless and the PSPL model is fitted using Roman sampling and photometric uncertainties.
+   - Likelihood-ratio statistic \(T=\chi^2_{\rm PSPL}-\min_P\chi^2_{\rm BSPL}\) on simulated
+     Roman GBTDS light curves; 3-sigma thresholds per node from Gross-Vitells, validated on
+     PSPL simulations (in-sample and split halves).
+   - Detection efficiency from the noncentral chi2 with the Asimov noncentrality and an
+     empirical k_H1 (6.21 one luminous source; 9.42 two luminous sources), validated on
+     noisy BSPL light curves; D_det is the intrinsic D at efficiency 0.5.
+   - Products and paths: `docs/roman_results_index.md`.
 
 ---
 

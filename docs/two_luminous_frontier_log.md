@@ -358,3 +358,13 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
     22.7 for 12 cells.
   - Impact: an efficiency offset of 0.05 near 0.5 changes D_det by 3% (noncentral chi2,
     k = 6.21, c = 22 and k = 9.42, c = 28.39).
+
+## 23. README and figure manifest (2026-12-09)
+
+- README section 1: the L1 metric and the "D proportional to xi_rel^2" photocenter text are
+  replaced by the quadratic D of the manuscript, the centroid / static-pair regimes with P*,
+  and the Roman likelihood-ratio calibration.
+- tools/paper_figure_manifest.txt lists the ten figures of Draft v41 (paths in the repo).
+  Fig. 1 (u0_peak_examples.png) has no generating script in the repository.
+- reproduce_paper.sh still calls the old pipeline; to be rewritten with the commands of
+  the current figures.

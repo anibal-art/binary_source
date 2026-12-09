@@ -18,6 +18,17 @@ over `results/`: the map directories hold hundreds of thousands of files; use
 | Validation figure | `results/roman_sec6_final/figures/sec6_validation.{pdf,png}` | `binary_source/plot_codes/plot_sec6_validation.py --cells results/roman_sec6_final/validation/cells.json` |
 | Calibration figure (Appendix D) | `figures/release/roman_calibration.{pdf,png}` | `plot_sec6_validation.py --cells results/roman_sec6_final/validation/cells.json --h0-dir results/roman_lrt/gv_sec6_h0_final --power results/roman_sec6_final/sec6_power_xi_kh1.npz --summary <intrinsic summary>` |
 
+Two luminous sources (manuscript: Table of D_det for the pairs, Appendix D, Figure
+`figures/release/sec6_pairs_power_xirel_ptE`), F146 = 21 total, g = 0:
+
+| Product | Path |
+|---|---|
+| H0 with the luminous alternative (q_M, q_f free), 100 PSPL light curves per node, u0 nodes 0, 1, 4, 5, 6 (u02, u03 never run) | `results/roman_lrt/gv_sec6_h0_lum_v2/` (`gross_vitells_summary.json`, `gross_vitells_validation.json`: split-half 2.0% at 5%) |
+| Asimov lambda of the pairs | `results/roman_sec6_asimov_2lum_v1/xiP2lum_*/roman_sec6_asimov_xiP2lum_*.npz` |
+| Noisy H1 validation of (1,1), 12 cells | profiles `results/roman_lrt/sec6_h1_validation_lum_v2/omega_profile/`; k_H1 = 9.42 [9.05, 9.78] in `results/roman_sec6_2lum/validation_cells_q1_f1_v2prof_k_h1.json` (same value as `validation_cells_q1_f1_k_h1.json`) |
+| Power maps (gv lum v2, k_H1 = 9.42) | `results/roman_sec6_2lum/power_xiP2lum_*.npz` |
+| D_det of the pairs | `results/roman_sec6_2lum/ddet_lum.csv` |
+
 Numbers quoted in the manuscript from these files: docs/two_luminous_frontier_log.md,
 section 6.
 
@@ -30,4 +41,4 @@ section 6.
 | `results/roman_lrt/gv_sec6_h0_v1`, `gv_sec6_h0_u6_v1`, `gv_sec6_h0_v1_validation` | H0 runs whose events feed `gv_sec6_h0_final` and its validation (to confirm) |
 | `results/roman_lrt/gv_axes_*`, `gv_pilot_*`, `test_a_pilot_v1` | pilots |
 | `results/roman_sec6_asimov_tE` | test of the dependence on tE (to confirm) |
-| `results/roman_lrt/gv_sec6_h0_lum_v1`, `_v2`, `sec6_h1_validation_lum_v1`, `_v2`, `results/roman_sec6_2lum`, `results/roman_sec6_asimov_2lum_v1` | two luminous sources (README, "Section 6, two luminous sources"); not in the paper |
+| `results/roman_lrt/gv_sec6_h0_lum_v1`, `sec6_h1_validation_lum_v1` | two luminous sources, first version (q_f ~ 0 solutions in cells c09/c10); superseded by v2 |

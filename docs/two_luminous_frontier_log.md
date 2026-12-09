@@ -307,3 +307,21 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   panel (b): reference-line labels at the right end. Both figures regenerated with
   --no-usetex, like the other figures of the manuscript (mathtext Computer Modern; the
   usetex run embedded full Type 1 fonts and had no PNG without dvipng).
+
+## 20. Roman calibration with two luminous sources in the manuscript (2026-12-09)
+
+- Status checked on che: gv_sec6_h0_lum_v2 complete (5 nodes, 100 each); k_H1 recomputed
+  with the v2 profiles (`roman_sec6_power.py --validate` on a copy of the cells file,
+  `validation_cells_q1_f1_v2prof.json`): 9.42 [9.05, 9.78], Pearson 13.3/9 (k_local:
+  126/10), identical to the earlier file. Thresholds of the cells and of ddet_lum.csv are
+  the v2 node values interpolated in log u0 (c_3sigma = 28.01, 28.39, 31.18).
+- H0 split-half (gross_vitells_validation.json): 5% -> 2.0% (in-sample 2.2%); 3 sigma and
+  2.7e-3: 0 of 500 above.
+- D_det (median over periods of ddet_lum.csv; p16-p84), F146 = 21, g = 0:
+  (0.5,0.05): 1.0e-3 (3.8e-4-1.0e-3), 6.1e-4 (6.0-7.2e-4), 3.8e-3 (2.4-5.0e-3) for u0 = 0.01, 0.3, 1;
+  (0.5,0.5): 1.2e-3, 7.0e-4, 4.1e-3; (1,1): 1.3e-3, 7.4e-4, 4.0e-3.
+  One luminous source: 5.8e-5, 6.1e-4, 4.8e-3. Agreement within 25% for u0 >= 0.3; for
+  u0 = 0.01 the pairs need 17-22 times more. For (0.5,0.05), u0 = 0.01: 1.1e-4 at
+  P/tE = 1.6, ~1e-3 for P/tE >= 10, consistent with P* <~ 2.4 tE.
+- r = sqrt(lambda)/(D SNR): median 0.24-0.30 for the pairs at u0 = 0.01, 0.74-0.85 at
+  u0 = 0.3, 0.49-0.54 at u0 = 1.

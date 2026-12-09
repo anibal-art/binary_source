@@ -345,3 +345,16 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   the left-out cell at 5% and 3 sigma ("loo" in *_k_h1.json), plus the in-sample Pearson
   chi2 at 3 sigma ("pearson_3s"). k_h1 and the earlier fields are unchanged.
 - Runs on copies of the cells files (*_loo.json) so the files used by the figures stay.
+- Results (2026-12-09), results/roman_sec6_final/validation/cells_loo_k_h1.json and
+  results/roman_sec6_2lum/validation_cells_q1_f1_loo_k_h1.json:
+  - One luminous source: k_H1 = 6.21 reproduced (Pearson 9.9/7). k_loo 5.91-6.63; max |z|
+    2.72 at 5% (c06), 2.06 at 3 sigma; 4 cells with predicted 3-sigma efficiency 0.2-0.8,
+    mean (meas - pred) = -0.004. In-sample Pearson at 3 sigma: 19.9 for 11 cells. Cells
+    c00-c05 tend to be measured above the prediction and c06-c11 below (single k is an
+    average over the two groups).
+  - Two luminous sources (1,1): k_H1 = 9.42 reproduced. k_loo 9.24-9.70; c09 at 3 sigma
+    0.44 measured vs 0.61 predicted (z = -3.4), c02 0.27 vs 0.17 (z = 2.7); mean
+    (meas - pred) in the 3 cells with 0.2-0.8: -0.052. In-sample Pearson at 3 sigma:
+    22.7 for 12 cells.
+  - Impact: an efficiency offset of 0.05 near 0.5 changes D_det by 3% (noncentral chi2,
+    k = 6.21, c = 22 and k = 9.42, c = 28.39).

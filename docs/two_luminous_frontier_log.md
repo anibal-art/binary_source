@@ -366,5 +366,8 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   and the Roman likelihood-ratio calibration.
 - tools/paper_figure_manifest.txt lists the ten figures of Draft v41 (paths in the repo).
   Fig. 1 (u0_peak_examples.png) has no generating script in the repository.
-- reproduce_paper.sh still calls the old pipeline; to be rewritten with the commands of
-  the current figures.
+- reproduce_paper.sh rewritten (2026-12-09): one block per figure of Draft v41, with the
+  commands of the shell history on che (paths of docs/two_luminous_frontier_log.md for the
+  Sobol maps). Fig. 1 has no script; Fig. 2 needs GALLERY_IDS (the IDs used on 2026-11-27
+  are not recorded) and Fig. 7 needs QMQF. Fig. 10 now uses the Sobol two-luminous
+  summaries for the D contours (the figure of 2026-11-27 predates them).

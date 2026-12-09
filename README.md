@@ -760,37 +760,24 @@ This repository contains several scientifically useful legacy runs. Avoid overwr
 
 ## Reproducing every paper figure
 
-GitHub contains the code required to regenerate the numerical analyses and all paper figures. Numerical products in `results/`, generated figures, legacy material, and the manuscript itself are not versioned.
+`./reproduce_paper.sh` regenerates the figures of the manuscript from the numerical
+products in `results/` (not versioned); `./reproduce_paper.sh check` lists the files of
+`tools/paper_figure_manifest.txt` that are present or missing. The numerical products come
+from the cluster runs of the sections below and of `docs/two_luminous_frontier_log.md`;
+their paths are in `docs/roman_results_index.md`.
 
-The authoritative figure list is `tools/paper_figure_manifest.txt`.
-
-All commands assume:
-
-```bash
-cd ~/binary_source
-conda activate rubin-sim
-```
-
-The primary manuscript analysis uses `tE = 30 d`.
-
-| Paper asset | Numerical production | Figure generation |
-|---|---|---|
-| `figures/figures_lightcurves/example_1.png` | `none` | `python binary_source/plot_codes/plot_lightcurve_examples.py` |
-| `figures/figures_lightcurves/example_2_confused.png` | `none` | `python binary_source/plot_codes/plot_lightcurve_examples.py` |
-| `figures/current/D_heatmap_tE30_complete_contour.pdf` | `python binary_source/scan_codes/run_final_scans.py` | `python binary_source/plot_codes/plot_intrinsic_tE_paper.py` |
-| `figures/current/D_contours_many_tE_complete.pdf` | `python binary_source/scan_codes/run_final_scans.py` | `python binary_source/plot_codes/plot_intrinsic_tE_paper.py` |
-| `figures/current/paper_tE_bias_D_contours_tE30.pdf` | `python binary_source/scan_codes/run_final_scans.py` | `python binary_source/plot_codes/plot_intrinsic_biases_paper.py` |
-| `figures/current/paper_u0_tE_correlated_bias_tE30.pdf` | `python binary_source/scan_codes/run_final_scans.py` | `python binary_source/plot_codes/plot_intrinsic_biases_paper.py` |
-| `figures/current/qmass_qflux_D_map.pdf` | `python binary_source/scan_codes/scan_qmass_qflux.py` | `python binary_source/plot_codes/run_paper_figures.py` |
-| `figures/current/photocenter_scaling.pdf` | `python binary_source/scan_codes/scan_photocenter_limit.py && python binary_source/analysis/analyze_photocenter_scaling.py` | `python binary_source/plot_codes/plot_photocenter_scaling.py` |
-| `figures/current/physical_qM_qf_PARSECF146.pdf` | `none` | `python isochrone_phot_cancel.py` |
-| `figures/current/physical_photocenter_suppression_PARSECF146.pdf` | `none` | `python isochrone_phot_cancel.py` |
-| `figures/current/qmass_qflux_biases.pdf` | `python binary_source/scan_codes/scan_qmass_qflux.py` | `python binary_source/plot_codes/run_paper_figures.py` |
-| `figures/current/roman_intrinsic_comparison.pdf` | `Roman F146 grid; see command below` | `python binary_source/plot_codes/plot_roman_intrinsic_comparison.py` |
-| `figures/appendix/optimizer_stratified_refit_audit.pdf` | `python binary_source/validation/validate_optimizer_and_grid_audit.py` | `python binary_source/plot_codes/plot_stratified_refit_audit.py` |
-| `figures/appendix/window_sensitivity.pdf` | `python binary_source/validation/validate_window_and_blending.py` | `python binary_source/plot_codes/plot_final_validation.py` |
-| `figures/appendix/roman_te_bound_validation.pdf` | `python binary_source/validation/validate_roman_te_bound.py` | `python binary_source/plot_codes/plot_roman_te_bound_validation.py` |
-| `figures/appendix/geometry_robustness_appendix.pdf` | `python binary_source/validation/validate_geometry_robustness.py` | `python binary_source/plot_codes/plot_geometry_robustness_appendix.py` |
+| Fig. | File | Numerical products | Figure script |
+|---|---|---|---|
+| 1 | `figures/figures_lightcurves/u0_peak_examples.png` | none | not in the repository |
+| 2 | `figures/figures_lightcurves/bspl_gallery.pdf` | `gallery_candidates.csv` | `plot_lightcurve_examples.py --gallery ID...` |
+| 3 | `figures/release/D_xiE_ptE_three_u0_physical.pdf` | one-luminous maps `final_52468b04987a`, `roman_sec6_final/ddet_dark.csv` | `plot_xiE_ptE_maps_physical.py` |
+| 4 | `figures/release/PSPL_biases_one_luminous.pdf` | one-luminous maps | `plot_xiE_ptE_maps.py --biases` |
+| 5 | `figures/release/D_xirel_ptE_two_luminous_main.pdf` | two-luminous maps `final_9d0d874ecdb9` (`_g32_sobol`, `_xs4_g32_sobol_sp`) | `plot_xirel_ptE_two_luminous.py --style minimal` |
+| 6 | `figures/release/frontier_pstar_xirel_clean.pdf` | `_xs4_g32_sobol_sp` | `plot_xiE_ptE_maps.py --frontier-figure --frontier-clean` |
+| 7 | `figures/release/qmass_qflux_orientations.pdf` | `qmass_qflux_tE30_n60_geo24/summary_qM_qf.npz` | `plot_qM_qf_orientations.py` |
+| 8 | `figures/release/D_xirel_ptE_two_luminous_appendix.pdf` | two-luminous maps | `plot_xirel_ptE_two_luminous.py --style light` |
+| 9 | `figures/release/roman_calibration.pdf` | `gv_sec6_h0_final`, `roman_sec6_final` | `plot_sec6_validation.py` |
+| 10 | `figures/release/sec6_pairs_power_xirel_ptE.pdf` | `roman_sec6_2lum` | `plot_sec6_power_xiE_ptE.py --pairs-power` |
 
 ### Section 6 maps (Detectability with Roman)
 

@@ -1,367 +1,100 @@
 #!/usr/bin/env bash
-
+# =============================================================================
+# Binary Sources paper: regenerate the figures of the manuscript (Draft v41)
+#
+# The numerical products in results/ come from cluster runs documented in
+# README.md, docs/roman_results_index.md and docs/two_luminous_frontier_log.md;
+# this script reads them and does not rerun them.
+#
+# Usage (repository root, environment with pyLIMA):
+#   ./reproduce_paper.sh            all figures that can be regenerated
+#   ./reproduce_paper.sh check      only list the manifest files present / missing
+#   PY=/path/to/python QMQF=<summary_qM_qf.npz> GALLERY_IDS="id1 ... id6" ./reproduce_paper.sh
+#
+# Output: figures/release/ (and figures/figures_lightcurves/ for Fig. 2).
+# All figures use mathtext fonts (--no-usetex), as in the manuscript.
+# =============================================================================
 set -euo pipefail
-
-
-# =============================================================================
-# Binary Sources paper — complete reproduction pipeline
-#
-# Usage:
-#
-#   conda activate rubin-sim
-#   ./reproduce_paper.sh
-#
-# Optional modes:
-#
-#   ./reproduce_paper.sh analysis
-#   ./reproduce_paper.sh figures
-#   ./reproduce_paper.sh validations
-#
-# The default mode is "all".
-#
-# Generated numerical products are written under results/.
-# Generated figures are written under figures/.
-#
-# Neither directory is tracked by Git.
-# =============================================================================
-
-
-MODE="${1:-all}"
-
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "${ROOT_DIR}"
-
-LOG_DIR="${ROOT_DIR}/reproduction_logs"
-mkdir -p "${LOG_DIR}"
-
-TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-LOG_FILE="${LOG_DIR}/reproduce_${MODE}_${TIMESTAMP}.log"
-
-
-# -----------------------------------------------------------------------------
-# Logging
-# -----------------------------------------------------------------------------
-
-exec > >(tee -a "${LOG_FILE}") 2>&1
-
-
-echo
-echo "======================================================================"
-echo "BINARY SOURCES PAPER REPRODUCTION"
-echo "======================================================================"
-echo
-echo "Repository : ${ROOT_DIR}"
-echo "Mode       : ${MODE}"
-echo "Started    : $(date)"
-echo "Log        : ${LOG_FILE}"
-echo
-
-
-# -----------------------------------------------------------------------------
-# Basic checks
-# -----------------------------------------------------------------------------
-
-if [[ ! -f "binary_source/degeneracy_fit.py" ]]; then
-    echo "ERROR: run this script from the Binary Sources repository."
-    exit 1
-fi
-
-if [[ ! -f "tools/paper_figure_manifest.txt" ]]; then
-    echo "ERROR: missing tools/paper_figure_manifest.txt"
-    exit 1
-fi
-
-mkdir -p results
-mkdir -p figures/current
-mkdir -p figures/appendix
-mkdir -p figures/figures_lightcurves
-
-
-run_stage () {
-    local title="$1"
-    shift
-
-    echo
-    echo "======================================================================"
-    echo "${title}"
-    echo "======================================================================"
-    echo
-
-    "$@"
-}
-
-
-# =============================================================================
-# ANALYSIS
-# =============================================================================
-
-run_analysis () {
-
-    # -------------------------------------------------------------------------
-    # 1. Main intrinsic BSPL--PSPL scans
-    # -------------------------------------------------------------------------
-
-    run_stage \
-        "1/7 — Intrinsic BSPL--PSPL scans" \
-        python binary_source/scan_codes/run_final_scans.py
-
-
-    # -------------------------------------------------------------------------
-    # 2. Two-luminous-source qM--qf experiment
-    # -------------------------------------------------------------------------
-
-    run_stage \
-        "2/7 — qM--qf numerical grid" \
-        python binary_source/scan_codes/scan_qmass_qflux.py
-
-
-    # -------------------------------------------------------------------------
-    # 3. Photocenter-limit experiment
-    # -------------------------------------------------------------------------
-
-    run_stage \
-        "3/7 — Photocenter-limit scan" \
-        python binary_source/scan_codes/scan_photocenter_limit.py
-
-    run_stage \
-        "4/7 — Photocenter scaling analysis" \
-        python binary_source/analysis/analyze_photocenter_scaling.py
-
-
-    # -------------------------------------------------------------------------
-    # 4. Roman F146 distinguishability
-    # -------------------------------------------------------------------------
-
-    mkdir -p results/roman_asimov_f146_tE30
-
-    run_stage \
-        "5/7 — Roman F146 smoke test" \
-        python binary_source/analysis/run_roman_bspl_asimov.py \
-            --mode smoke \
-            --tE 30 \
-            --source-mag 21
-
-    run_stage \
-        "6/7 — Roman F146 full Asimov grid" \
-        python binary_source/analysis/run_roman_bspl_asimov.py \
-            --mode grid \
-            --tE 30 \
-            --magnitudes 19 21 23 \
-            --anchor-season 2 \
-            --fit-window-tE 3.5 \
-            --intrinsic-grid \
-                results/intrinsic_xallarap_vs_pspl_parallax_tE30/intrinsic_parallax_grid.parquet \
-            --intrinsic-u0-max 1.0 \
-            --output \
-                results/roman_asimov_f146_tE30/roman_intrinsic_grid_f146_tE30.npz
-
-
-    # -------------------------------------------------------------------------
-    # 5. Physical PARSEC/F146 calculation
-    #
-    # This script also generates its two physical-source figures.
-    # -------------------------------------------------------------------------
-
-    run_stage \
-        "7/7 — Physical PARSEC F146 calculation" \
-        python isochrone_phot_cancel.py
-}
-
-
-# =============================================================================
-# VALIDATIONS
-# =============================================================================
-
-run_validations () {
-
-    run_stage \
-        "Validation — optimizer and grid audit" \
-        python binary_source/validation/validate_optimizer_and_grid_audit.py
-
-    run_stage \
-        "Validation — fitting window and blending" \
-        python binary_source/validation/validate_window_and_blending.py
-
-    run_stage \
-        "Validation — Roman tE bound" \
-        python binary_source/validation/validate_roman_te_bound.py
-
-    run_stage \
-        "Validation — geometry robustness" \
-        python binary_source/validation/validate_geometry_robustness.py
-}
-
-
-# =============================================================================
-# FIGURES
-# =============================================================================
-
-run_figures () {
-
-    # -------------------------------------------------------------------------
-    # Light-curve examples
-    # -------------------------------------------------------------------------
-
-    run_stage \
-        "Figure production — illustrative light curves" \
-        python binary_source/plot_codes/plot_lightcurve_examples.py
-
-
-    # -------------------------------------------------------------------------
-    # Main intrinsic figures
-    # -------------------------------------------------------------------------
-
-    run_stage \
-        "Figure production — intrinsic degeneracy maps" \
-        python binary_source/plot_codes/plot_intrinsic_tE_paper.py
-
-    run_stage \
-        "Figure production — intrinsic PSPL biases" \
-        python binary_source/plot_codes/plot_intrinsic_biases_paper.py
-
-
-    # -------------------------------------------------------------------------
-    # qM--qf figures
-    # -------------------------------------------------------------------------
-
-    run_stage \
-        "Figure production — qM--qf figures" \
-        python binary_source/plot_codes/run_paper_figures.py
-
-
-    # -------------------------------------------------------------------------
-    # Photocenter figure
-    # -------------------------------------------------------------------------
-
-    run_stage \
-        "Figure production — photocenter scaling" \
-        python binary_source/plot_codes/plot_photocenter_scaling.py
-
-
-    # -------------------------------------------------------------------------
-    # Roman figure
-    # -------------------------------------------------------------------------
-
-    run_stage \
-        "Figure production — Roman F146 comparison" \
-        python binary_source/plot_codes/plot_roman_intrinsic_comparison.py
-
-
-    # -------------------------------------------------------------------------
-    # Appendix figures
-    # -------------------------------------------------------------------------
-
-    run_stage \
-        "Appendix figure — optimizer audit" \
-        python binary_source/plot_codes/plot_stratified_refit_audit.py
-
-    run_stage \
-        "Appendix figure — window sensitivity" \
-        python binary_source/plot_codes/plot_final_validation.py
-
-    run_stage \
-        "Appendix figure — Roman tE bound" \
-        python binary_source/plot_codes/plot_roman_te_bound_validation.py
-
-    run_stage \
-        "Appendix figure — geometry robustness" \
-        python binary_source/plot_codes/plot_geometry_robustness_appendix.py
-}
-
-
-# =============================================================================
-# FINAL AUDIT
-# =============================================================================
-
-run_audit () {
-
-    run_stage \
-        "Final reproducibility audit" \
-        python tools/audit_paper_reproducibility.py
-
-
-    echo
-    echo "Checking expected paper assets..."
-    echo
-
-    missing=0
-
+cd "$(dirname "$0")"
+export PYTHONPATH="$PWD"
+PY="${PY:-python}"
+OUT=figures/release
+
+ONE=results/final_52468b04987a/xiE_ptE_maps_u0_0p01_0p3_1_refine2/summary_xiE_ptE.npz
+TWO=results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2
+S=summary_xiE_ptE.npz
+QMQF="${QMQF:-}"                 # Fig. 7: summary_qM_qf.npz of the (q_M, q_f) scan, 24 orientations
+GALLERY_IDS="${GALLERY_IDS:-}"   # Fig. 2: IDs of figures/figures_lightcurves/gallery_candidates.csv
+
+check() {
+    local missing=0
     while IFS= read -r fig; do
-
-        [[ -z "${fig}" ]] && continue
-        [[ "${fig}" =~ ^# ]] && continue
-
-        if [[ -f "${fig}" ]]; then
-            echo "OK      ${fig}"
-        else
-            echo "MISSING ${fig}"
-            missing=1
-        fi
-
+        [[ -z "$fig" || "$fig" =~ ^# ]] && continue
+        if [[ -f "$fig" ]]; then echo "OK      $fig"; else echo "MISSING $fig"; missing=1; fi
     done < tools/paper_figure_manifest.txt
-
-
-    echo
-
-    if [[ "${missing}" -ne 0 ]]; then
-        echo "ERROR: one or more expected paper figures are missing."
-        exit 1
-    fi
-
-    echo "All expected paper figures are present."
+    return $missing
 }
 
+if [[ "${1:-}" == "check" ]]; then check; exit $?; fi
 
-# =============================================================================
-# EXECUTION
-# =============================================================================
+echo "== Fig. 1: no generating script in the repository (figures/figures_lightcurves/u0_peak_examples.png)"
 
-case "${MODE}" in
+echo "== Fig. 2: BSPL gallery"
+if [[ -n "$GALLERY_IDS" ]]; then
+    $PY binary_source/plot_codes/plot_lightcurve_examples.py --gallery $GALLERY_IDS
+else
+    echo "   skipped: set GALLERY_IDS"
+fi
 
-    all)
-        run_analysis
-        run_validations
-        run_figures
-        run_audit
-        ;;
+echo "== Fig. 3: D maps, one luminous source, physical lines and Roman contour"
+$PY binary_source/plot_codes/plot_xiE_ptE_maps_physical.py --no-usetex --out $OUT \
+    --summary $ONE --roman results/roman_sec6_final/ddet_dark.csv
 
-    analysis)
-        run_analysis
-        ;;
+echo "== Fig. 4: PSPL offsets (also PSPL_offsets_tangent_check and the plain maps)"
+$PY binary_source/plot_codes/plot_xiE_ptE_maps.py --no-usetex --out $OUT --biases --summary $ONE
 
-    validations)
-        run_validations
-        ;;
+echo "== Fig. 5: two luminous sources, main text (pairs (0.5,0.05), (1,1); u0 = 0.3, 1)"
+$PY binary_source/plot_codes/plot_xirel_ptE_two_luminous.py --no-usetex --out $OUT \
+    --summaries ${TWO}_qM0p5_qf0p05_g32_sobol/$S ${TWO}_qM1_qf1_g32_sobol/$S \
+    --one-luminous $ONE \
+    --frontier ${TWO}_qM0p5_qf0p05_xs4_g32_sobol_sp/$S ${TWO}_qM1_qf1_xs4_g32_sobol_sp/$S \
+    --u0 0.3 1 --style minimal --name D_xirel_ptE_two_luminous_main
 
-    figures)
-        run_figures
-        run_audit
-        ;;
+echo "== Fig. 6: transition period P*"
+$PY binary_source/plot_codes/plot_xiE_ptE_maps.py --no-usetex --out $OUT \
+    --frontier-clean --frontier-u0 0.3 1 --frontier-name frontier_pstar_xirel_clean \
+    --frontier-figure ${TWO}_qM0p5_qf0p05_xs4_g32_sobol_sp/$S ${TWO}_qM0p8_qf0p3_xs4_g32_sobol_sp/$S \
+                      ${TWO}_qM0p5_qf0p5_xs4_g32_sobol_sp/$S ${TWO}_qM1_qf1_xs4_g32_sobol_sp/$S
 
-    audit)
-        run_audit
-        ;;
+echo "== Fig. 7: (q_M, q_f) plane"
+if [[ -n "$QMQF" ]]; then
+    $PY binary_source/plot_codes/plot_qM_qf_orientations.py --no-usetex \
+        --summary "$QMQF" --out $OUT/qmass_qflux_orientations
+else
+    echo "   skipped: set QMQF (results/final_*/qmass_qflux_tE30_n60_geo24/summary_qM_qf.npz)"
+fi
 
-    *)
-        echo "Unknown mode: ${MODE}"
-        echo
-        echo "Usage:"
-        echo "  ./reproduce_paper.sh"
-        echo "  ./reproduce_paper.sh all"
-        echo "  ./reproduce_paper.sh analysis"
-        echo "  ./reproduce_paper.sh validations"
-        echo "  ./reproduce_paper.sh figures"
-        echo "  ./reproduce_paper.sh audit"
-        exit 1
-        ;;
-esac
+echo "== Fig. 8: two luminous sources, appendix (four pairs, three u0)"
+$PY binary_source/plot_codes/plot_xirel_ptE_two_luminous.py --no-usetex --out $OUT \
+    --summaries ${TWO}_qM0p5_qf0p05_g32_sobol/$S ${TWO}_qM0p8_qf0p3_g32_sobol/$S \
+                ${TWO}_qM0p5_qf0p5_g32_sobol/$S ${TWO}_qM1_qf1_g32_sobol/$S \
+    --one-luminous $ONE \
+    --frontier ${TWO}_qM0p5_qf0p05_xs4_g32_sobol_sp/$S ${TWO}_qM0p8_qf0p3_xs4_g32_sobol_sp/$S \
+               ${TWO}_qM0p5_qf0p5_xs4_g32_sobol_sp/$S ${TWO}_qM1_qf1_xs4_g32_sobol_sp/$S \
+    --style light --name D_xirel_ptE_two_luminous_appendix
 
+echo "== Fig. 9: Roman calibration"
+$PY binary_source/plot_codes/plot_sec6_validation.py --no-usetex \
+    --cells results/roman_sec6_final/validation/cells.json \
+    --h0-dir results/roman_lrt/gv_sec6_h0_final \
+    --power results/roman_sec6_final/sec6_power_xi_kh1.npz \
+    --summary $ONE --out $OUT/roman_calibration
 
-echo
-echo "======================================================================"
-echo "REPRODUCTION FINISHED SUCCESSFULLY"
-echo "======================================================================"
-echo
-echo "Finished : $(date)"
-echo "Log      : ${LOG_FILE}"
-echo
+echo "== Fig. 10: Roman efficiency, two luminous sources"
+P2=results/roman_sec6_2lum
+$PY binary_source/plot_codes/plot_sec6_power_xiE_ptE.py --no-usetex --outdir $OUT \
+    --pairs-power $P2/power_xiP2lum_q0p5_f0p05.npz $P2/power_xiP2lum_q0p5_f0p5.npz $P2/power_xiP2lum_q1_f1.npz \
+    --pairs-summary ${TWO}_qM0p5_qf0p05_g32_sobol/$S ${TWO}_qM0p5_qf0p5_g32_sobol/$S ${TWO}_qM1_qf1_g32_sobol/$S \
+    --pairs-background power
+
+echo; check || echo "some manifest files are missing (see above)"

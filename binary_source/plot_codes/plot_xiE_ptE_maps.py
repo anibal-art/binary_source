@@ -1020,7 +1020,8 @@ def bias_figure(S, outdir, roman=None, roman_f146=21.0, roman_g=0.0):
         import plot_xiE_ptE_maps_physical as phys
         print(f"Roman contour on panel (a): F146 = {roman_f146:g}, g = {roman_g:g}, u0 = {u0s[k]:g}")
         phys.draw_roman(ax_a, float(u0s[k]),
-                        phys.read_roman_contours(roman, [roman_f146], roman_g), [roman_f146])
+                        phys.read_roman_contours(roman, [roman_f146], roman_g), [roman_f146],
+                        label=False)
     x_line = np.logspace(np.log10(xi[0]), np.log10(xi[-1]), 50)
     for a_val in A_LINES:
         y_line = 2.0 * np.pi * x_line / a_val

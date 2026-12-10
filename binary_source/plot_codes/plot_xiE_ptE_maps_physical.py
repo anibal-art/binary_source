@@ -149,7 +149,7 @@ def read_roman_contours(path, f146s, g, source="dark"):
     return out
 
 
-def draw_roman(ax, u0, contours, f146s):
+def draw_roman(ax, u0, contours, f146s, label=True):
     """Roman contours of this u0; returns their polylines (for the contour labels)."""
     avoid = []
     for m, ls in zip(f146s, ROMAN_STYLES):
@@ -160,7 +160,7 @@ def draw_roman(ax, u0, contours, f146s):
         ax.plot(x50, pt, color=ROMAN_COLOR, lw=LW_MAIN + 0.2, ls=ls, zorder=14,
                 path_effects=halo(2.0, "black"))
         avoid.append(np.c_[x50, pt])
-        if pt.min() <= ROMAN_LABEL_PTE <= pt.max():
+        if label and pt.min() <= ROMAN_LABEL_PTE <= pt.max():
             x_at = 10 ** np.interp(np.log10(ROMAN_LABEL_PTE), np.log10(pt), np.log10(x50))
             text = "Roman" if len(f146s) == 1 else rf"Roman {m:g}"
             base.label_on_curve(ax, x50, pt, x_at, text, ROMAN_COLOR, above=True, dark=True,

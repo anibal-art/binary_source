@@ -378,3 +378,5 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   panel (a) (u0 = 0.3) the Roman detection contour (F146 = 21, g = 0 by default) with
   read_roman_contours / draw_roman of plot_xiE_ptE_maps_physical.py, as in Fig. 3.
   The offsets are intrinsic (noiseless fits); the contour is the simulated survey.
+- No inline "Roman" label on panel (a) (it overlapped the v_orb = 0.01 label); the
+  caption names the contour. draw_roman(label=False); Fig. 3 unchanged.

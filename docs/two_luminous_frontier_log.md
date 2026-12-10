@@ -380,3 +380,16 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   The offsets are intrinsic (noiseless fits); the contour is the simulated survey.
 - No inline "Roman" label on panel (a) (it overlapped the v_orb = 0.01 label); the
   caption names the contour. draw_roman(label=False); Fig. 3 unchanged.
+
+## 25. Verification of the two TODO values of Section 5 (2026-12-10)
+
+- Pair (1,1), Sobol maps (final_9d0d874ecdb9 ..._qM1_qf1_g32_sobol), print_crossings of
+  plot_xiE_ptE_maps_physical.py, smallest xi_rel with median D >= 1e-2 at fixed P/tE:
+  u0 = 0.01: 0.0066-0.0071 at all periods; u0 = 0.3: 0.10 (P/tE <= 0.5), 0.15 (3),
+  0.18 (>= 10); u0 = 1: 0.24 (<= 1), 0.42 (10), 0.49-0.53 (>= 30). The text said the
+  contours are vertical at all periods with 0.15 and 0.3-0.5: corrected (weak dependence
+  on the period; vertical only for u0 = 0.01).
+- Physical example, pair (0.5,0.05), 1.5 Msun, tE = 30 d, r_E = 5 AU, u0 = 0.3: median
+  P*(xi_rel) from static_pair_frontier (..._qM0p5_qf0p05_xs4_g32_sobol_sp) against the
+  Kepler line xi_rel = (M P^2)^(1/3) / r_E; crossing at xi_rel = 0.175, P/tE = 8.12,
+  P = 244 d (text: 250 d -> 240 d, xi_rel 0.17 -> 0.18).

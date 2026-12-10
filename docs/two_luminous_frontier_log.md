@@ -371,3 +371,10 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   Sobol maps). Fig. 1 has no script; Fig. 2 needs GALLERY_IDS (the IDs used on 2026-11-27
   are not recorded) and Fig. 7 needs QMQF. Fig. 10 now uses the Sobol two-luminous
   summaries for the D contours (the figure of 2026-11-27 predates them).
+
+## 24. Roman contour on the PSPL-offset figure (2026-12-10)
+
+- plot_xiE_ptE_maps.py --biases --roman results/roman_sec6_final/ddet_dark.csv draws on
+  panel (a) (u0 = 0.3) the Roman detection contour (F146 = 21, g = 0 by default) with
+  read_roman_contours / draw_roman of plot_xiE_ptE_maps_physical.py, as in Fig. 3.
+  The offsets are intrinsic (noiseless fits); the contour is the simulated survey.

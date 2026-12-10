@@ -51,7 +51,8 @@ $PY binary_source/plot_codes/plot_xiE_ptE_maps_physical.py --no-usetex --out $OU
     --summary $ONE --roman results/roman_sec6_final/ddet_dark.csv
 
 echo "== Fig. 4: PSPL offsets (also PSPL_offsets_tangent_check and the plain maps)"
-$PY binary_source/plot_codes/plot_xiE_ptE_maps.py --no-usetex --out $OUT --biases --summary $ONE
+$PY binary_source/plot_codes/plot_xiE_ptE_maps.py --no-usetex --out $OUT --biases --summary $ONE \
+    --roman results/roman_sec6_final/ddet_dark.csv
 
 echo "== Fig. 5: two luminous sources, main text (pairs (0.5,0.05), (1,1); u0 = 0.3, 1)"
 $PY binary_source/plot_codes/plot_xirel_ptE_two_luminous.py --no-usetex --out $OUT \

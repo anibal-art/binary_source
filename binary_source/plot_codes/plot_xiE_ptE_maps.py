@@ -283,6 +283,10 @@ def main():
                     help="also draw the u0=0.1 figure with a giant-donor family")
     ap.add_argument("--biases", action="store_true",
                     help="also draw the PSPL parameter-offset figure over orientations")
+    ap.add_argument("--roman", default=None, metavar="CSV",
+                    help="with --biases: Roman D_det table (roman_sec6_power.py --ddet) for panel (a)")
+    ap.add_argument("--roman-f146", type=float, default=21.0)
+    ap.add_argument("--roman-g", type=float, default=0.0)
     ap.add_argument("--terms-pairs", nargs="+", default=None, metavar="SUMMARY",
                     help="two-luminous summaries: draw the expansion-terms maps and exit")
     ap.add_argument("--terms-u0", type=float, default=0.3)
@@ -382,7 +386,7 @@ def main():
     if args.interacting:
         outs += single_panel(xi, pte, Dmed[k], u0s[k], args.out, interacting=True)
     if args.biases:
-        outs += bias_figure(S, args.out)
+        outs += bias_figure(S, args.out, args.roman, args.roman_f146, args.roman_g)
     print("saved:", *outs)
 
 
@@ -986,7 +990,7 @@ def orientation_medians(r, ok):
     return med, lo, hi, n
 
 
-def bias_figure(S, outdir):
+def bias_figure(S, outdir, roman=None, roman_f146=21.0, roman_g=0.0):
     from matplotlib.colors import LogNorm
     xi, pte, u0s = S["xi_E"], S["P_over_tE"], S["u0"]
     B = bias_cells(S, xi, pte)
@@ -1012,6 +1016,11 @@ def bias_figure(S, outdir):
                   norm=LogNorm(1e-5, 1.0), cmap=BIAS_CMAP)
     draw_D_contours(ax_a, xi, pte, Dmed, label=False, color="#00c853")  # contrast on magma
     draw_unreachable(ax_a, xi, pte)
+    if roman:                       # Roman detection contour of Fig. 3, same helpers
+        import plot_xiE_ptE_maps_physical as phys
+        print(f"Roman contour on panel (a): F146 = {roman_f146:g}, g = {roman_g:g}, u0 = {u0s[k]:g}")
+        phys.draw_roman(ax_a, float(u0s[k]),
+                        phys.read_roman_contours(roman, [roman_f146], roman_g), [roman_f146])
     x_line = np.logspace(np.log10(xi[0]), np.log10(xi[-1]), 50)
     for a_val in A_LINES:
         y_line = 2.0 * np.pi * x_line / a_val

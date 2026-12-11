@@ -318,8 +318,11 @@ def pairs_figure(pairs, outdir, tex, primary, background):
                 base.draw_D_contours(ax, xs, ps, Dmed[k], label=False)
                 base.draw_unreachable(ax, xs, ps)
                 ax.set_xscale("log"); ax.set_yscale("log")
-                ax.set_xlim(log_edges(xs)[0], log_edges(xs)[-1])
-                ax.set_ylim(log_edges(ps)[0], log_edges(ps)[-1])
+                # axes limited to the range covered by both the intrinsic map and the
+                # Roman grid, so that no part of the panel is left without a background
+                ex, ep = log_edges(xr), log_edges(pr)
+                ax.set_xlim(max(log_edges(xs)[0], ex[0]), min(log_edges(xs)[-1], ex[-1]))
+                ax.set_ylim(max(log_edges(ps)[0], ep[0]), min(log_edges(ps)[-1], ep[-1]))
             ax.contour(xr, pr, m.T, levels=[0.5, 0.9], colors="w",
                        linewidths=[1.3, 0.7], zorder=13)
             if r == 0:

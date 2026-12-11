@@ -1,0 +1,159 @@
+{
+  "intrinsic_grid_audit": {
+    "D_max_success": 0.053150284990488184,
+    "D_min_success": 6.284547572243646e-07,
+    "best_tE_max_success": 30.056393078471636,
+    "best_tE_min_success": 29.674787737490366,
+    "largest_adjacent_jump_dex": 0.11412853699354786,
+    "max_abs_dt0_over_tE": 0.33251442884591287,
+    "max_abs_dtE_over_tE": 0.010840408750321136,
+    "max_abs_du0_over_u0": 0.010078474540523887,
+    "n_failed": 0,
+    "n_files": 200,
+    "n_points": 12000,
+    "n_success": 12000,
+    "n_success_with_nonfinite_or_negative_output": 0,
+    "success_fraction": 1.0
+  },
+  "optimizer_crosscheck": {
+    "flux_trf_max_abs_fractional_D_difference_vs_nm": 19.575529261087553,
+    "flux_trf_median_abs_fractional_D_difference_vs_nm": 0.6119294063401723,
+    "flux_trf_pearson_logD_vs_nm": 0.9789055806488859,
+    "flux_trf_spearman_D_vs_nm": 0.9114571746384873,
+    "n_cases": 30,
+    "same_objective_max_abs_fractional_D_difference": 1.4122404251575377e-13,
+    "same_objective_median_abs_fractional_D_difference": 3.2618402706789782e-15,
+    "same_objective_nm_success": 29,
+    "same_objective_trf_bound_active": 0,
+    "same_objective_trf_success": 30
+  },
+  "provenance": {
+    "git_commit": "88a8d74b1ff047fde493ba9e9d0acec8e5593cb2",
+    "main_grid_pattern": "results/scan_many_tE_200x200/scan_u0_tE30/scan_kepler_u0_*.npz",
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "pyLIMA": "1.9.8",
+    "python": "3.12.10 | packaged by conda-forge | (main, Apr 10 2025, 22:21:13) [GCC 13.3.0]",
+    "roman_npz_requested": "results/roman_asimov_f146_tE30/roman_intrinsic_grid_f146_tE30.npz",
+    "scipy": "1.16.3",
+    "seed": 20260903
+  },
+  "roman": {
+    "bounds": [
+      {
+        "F146": 19.0,
+        "N_at_lower_bound": 0,
+        "N_at_upper_bound": 0,
+        "N_valid": 7980,
+        "N_within_1pct_of_lower": 0,
+        "N_within_1pct_of_upper": 0,
+        "lower_bound": 0.6,
+        "min_distance_to_any_bound_days": 21.575596621485534,
+        "tE_max": 37.16751551195363,
+        "tE_min": 22.175596621485536,
+        "upper_bound": 600.0
+      },
+      {
+        "F146": 21.0,
+        "N_at_lower_bound": 0,
+        "N_at_upper_bound": 0,
+        "N_valid": 7980,
+        "N_within_1pct_of_lower": 0,
+        "N_within_1pct_of_upper": 0,
+        "lower_bound": 0.6,
+        "min_distance_to_any_bound_days": 21.575561700554932,
+        "tE_max": 35.681318580907394,
+        "tE_min": 22.175561700554933,
+        "upper_bound": 600.0
+      },
+      {
+        "F146": 23.0,
+        "N_at_lower_bound": 0,
+        "N_at_upper_bound": 0,
+        "N_valid": 7980,
+        "N_within_1pct_of_lower": 0,
+        "N_within_1pct_of_upper": 0,
+        "lower_bound": 0.6,
+        "min_distance_to_any_bound_days": 21.574655193085256,
+        "tE_max": 35.29334853971001,
+        "tE_min": 22.174655193085258,
+        "upper_bound": 600.0
+      }
+    ],
+    "correlations": [
+      {
+        "F146": 19.0,
+        "N": 7980,
+        "pearson_pvalue": 0.0,
+        "pearson_r_log10": 0.9776828748171625,
+        "spearman_pvalue": 0.0,
+        "spearman_rho": 0.9699892203241355
+      },
+      {
+        "F146": 21.0,
+        "N": 7980,
+        "pearson_pvalue": 0.0,
+        "pearson_r_log10": 0.987059714670845,
+        "spearman_pvalue": 0.0,
+        "spearman_rho": 0.9841879829004411
+      },
+      {
+        "F146": 23.0,
+        "N": 7980,
+        "pearson_pvalue": 0.0,
+        "pearson_r_log10": 0.9925100803999205,
+        "spearman_pvalue": 0.0,
+        "spearman_rho": 0.9915313050223198
+      }
+    ]
+  },
+  "roman_files": {
+    "D_key": "D_ROMAN_EFF",
+    "P_key": "P_grid",
+    "best_te_source": "BEST_TE",
+    "mag_key": "f146_magnitudes",
+    "magnitudes": [
+      19.0,
+      21.0,
+      23.0
+    ],
+    "paths": [
+      "results/roman_asimov_f146_tE30/roman_intrinsic_grid_f146_tE30.npz"
+    ],
+    "shape": [
+      3,
+      133,
+      60
+    ],
+    "success_key": "SUCCESS",
+    "u0_key": "u0_grid"
+  },
+  "stratified_refit_audit": {
+    "max_abs_rel_nm_minus_stored": 6.975382498514763e-08,
+    "max_abs_rel_trf_minus_nm": 2.786704113202147e-09,
+    "median_abs_rel_nm_minus_stored": 3.669933277143067e-14,
+    "median_abs_rel_trf_minus_nm": 2.9442497778767686e-14,
+    "n_nm_success": 60,
+    "n_points": 60,
+    "n_trf_active_at_bound": 0,
+    "n_trf_success": 60
+  },
+  "two_luminous_audit": {
+    "D_key": "D",
+    "D_max_success": 0.08381127845295182,
+    "D_min_success": 2.4943132880164294e-06,
+    "audited": true,
+    "exists": true,
+    "n_failed": 0,
+    "n_points": 120600,
+    "n_success": 120600,
+    "n_success_nonfinite_D": 0,
+    "path": "results/final_483d90a0fd07/qmass_qflux_tE30/summary_qM_qf.npz",
+    "shape": [
+      200,
+      201,
+      3
+    ],
+    "success_key": "SUCCESS"
+  }
+}

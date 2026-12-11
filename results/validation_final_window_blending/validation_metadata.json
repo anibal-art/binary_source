@@ -1,0 +1,119 @@
+{
+  "git": {
+    "commit": "88a8d74b1ff047fde493ba9e9d0acec8e5593cb2",
+    "short_commit": "88a8d74",
+    "working_tree_clean": false,
+    "status_porcelain": "M binary_source/degeneracy_fit.py\n M binary_source/plot_codes/plot_roman_intrinsic_comparison.py\n M binary_source/plot_codes/plot_roman_te_bound_validation.py\n M binary_source/validation/validate_optimizer_and_grid_audit.py\n M binary_source/validation/validate_roman_te_bound.py\n M binary_source/validation/validate_window_and_blending.py\n M reproduce_paper.sh"
+  },
+  "tE_days": 30.0,
+  "intrinsic_t0": 50.0,
+  "intrinsic_production_window_tE": 3.5,
+  "intrinsic_production_n_time": 10000,
+  "window_test_values_tE": [
+    2.5,
+    3.5,
+    5.0
+  ],
+  "source_mag_blending_test": 21.0,
+  "blend_ratios_fb_over_fs": [
+    0.0,
+    0.1,
+    0.3,
+    1.0,
+    3.0
+  ],
+  "F146_zero_point": 27.648,
+  "intrinsic_cases": [
+    {
+      "key": "one_short",
+      "description": "one luminous source; short period",
+      "u0": 0.0988495904663,
+      "P_days": 10,
+      "q_mass": 0.5,
+      "qflux": 0.0
+    },
+    {
+      "key": "one_intermediate",
+      "description": "one luminous source; intermediate period",
+      "u0": 0.0988495904663,
+      "P_days": 29.8247128622,
+      "q_mass": 0.5,
+      "qflux": 0.0
+    },
+    {
+      "key": "one_long",
+      "description": "one luminous source; long period",
+      "u0": 0.0988495904663,
+      "P_days": 1263.84820293,
+      "q_mass": 0.5,
+      "qflux": 0.0
+    },
+    {
+      "key": "one_hidden_long",
+      "description": "extreme strongly degenerate long-period case",
+      "u0": 0.01,
+      "P_days": 100000,
+      "q_mass": 0.5,
+      "qflux": 0.0
+    },
+    {
+      "key": "one_small_u0",
+      "description": "small-u0 broad ordinary case",
+      "u0": 0.01,
+      "P_days": 29.8247128622,
+      "q_mass": 0.5,
+      "qflux": 0.0
+    },
+    {
+      "key": "two_cancel",
+      "description": "two luminous sources on qf=qM",
+      "u0": 0.1,
+      "P_days": 30,
+      "q_mass": 0.5,
+      "qflux": 0.5
+    },
+    {
+      "key": "two_off_cancel",
+      "description": "two luminous sources away from qf=qM",
+      "u0": 0.1,
+      "P_days": 30,
+      "q_mass": 0.5,
+      "qflux": 0.1
+    }
+  ],
+  "roman_cases": [
+    {
+      "key": "A_hidden",
+      "description": "extreme hidden configuration",
+      "u0": 0.977124153535,
+      "P_days": 100000,
+      "q_mass": 0.5,
+      "qflux": 0.0
+    },
+    {
+      "key": "B_near_100",
+      "description": "intrinsically degenerate case near Delta chi2=100",
+      "u0": 0.17225859654,
+      "P_days": 1477.3776526,
+      "q_mass": 0.5,
+      "qflux": 0.0
+    },
+    {
+      "key": "C_near_500",
+      "description": "intrinsically degenerate case near Delta chi2=500",
+      "u0": 0.280050389418,
+      "P_days": 676.875000946,
+      "q_mass": 0.5,
+      "qflux": 0.0
+    },
+    {
+      "key": "D_clear",
+      "description": "clear short-period mismatch",
+      "u0": 0.01,
+      "P_days": 10,
+      "q_mass": 0.5,
+      "qflux": 0.0
+    }
+  ],
+  "maxiter": 50000
+}

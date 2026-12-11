@@ -420,3 +420,28 @@ gv_sec6_h0_final, gv_sec6_h0_lum_v2 and the *_k_h1.json files).
 - Pearson (fit_k_h1, 12 cells): one luminous 9.86/7 (k_H1), 62.7/9 (k_local); pair (1,1)
   13.3/9 and 126/10.
 - data/parsec/isochrone_output717432377933.dat is not in the che clone.
+
+## 27. Validation products recovered from the local computer (2026-12-11)
+
+Files that existed only in ~/binary_source on the local computer (data/ and results/ are
+ignored), added with git add -f:
+- data/parsec/isochrone_output717432377933.dat: CMD 3.9, PARSEC v1.2S, Roman 2024 filters
+  (Vegamag), generated 2026-09-04; input of isochrone_phot_cancel.py.
+- results/validation_intrinsic_multistart/ (2026-09-03,
+  validate_intrinsic_multistart_time_resolution.py; tE = 150 d, M = 3 Msun, rE = 5 AU,
+  model before the pyLIMA models of f29bac0): 5 configurations x 23 starts (truth, 10
+  structured, 12 random), no lower minimum (largest fractional improvement 8e-14);
+  5e3-8e4 uniform epochs change D by < 3e-12 in the ordinary cases; extreme close
+  approach (q_M 0.09, q_f 0.01, u0 0.1, P 150 d): uniform sampling gives D = 0.17-0.60,
+  local refinement converges to D = 0.5693.
+- results/validation_final_window_blending/ (2026-09-05, tE = 30 d): refits over
+  t0 +- 2.5, 3.5, 5 tE for 7 configurations.
+- results/validation_optimizer_grid_audit/optimizer_crosscheck_5x6.csv (2026-09-05,
+  tE = 150 d): Nelder-Mead against bounded TRF on the same objective for 30
+  configurations (u0 0.01-1 x P/tE 0.067-667, D 1.5e-5 to 0.25); largest relative
+  difference in D 1.4e-13. Producer: legacy_local/pre_final_cleanup/binary_source/
+  validate_optimizer_and_grid_audit.py (not in the repository).
+- binary_source/plot_codes/plot_u0_peak_examples.py and plot_u0_peak_examples_fits.py:
+  scripts of Figure 1 (figures/figures_lightcurves/u0_peak_examples.{png,pdf}, 2026-11-06).
+Not found: the finite-source value (D = 0.09 with rho_2 = 1e-4-3e-3) and the close-control
+change (< 2e-4) quoted in the manuscript.

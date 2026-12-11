@@ -1,0 +1,11 @@
+{
+  "git_commit": "88a8d74b1ff047fde493ba9e9d0acec8e5593cb2",
+  "main_grid_pattern": "results/scan_many_tE_200x200/scan_u0_tE30/scan_kepler_u0_*.npz",
+  "numpy": "2.2.6",
+  "pandas": "2.3.3",
+  "pyLIMA": "1.9.8",
+  "python": "3.12.10 | packaged by conda-forge | (main, Apr 10 2025, 22:21:13) [GCC 13.3.0]",
+  "roman_npz_requested": "results/roman_asimov_f146_tE30/roman_intrinsic_grid_f146_tE30.npz",
+  "scipy": "1.16.3",
+  "seed": 20260903
+}

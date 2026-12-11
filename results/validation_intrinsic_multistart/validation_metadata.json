@@ -1,0 +1,82 @@
+{
+  "t0": 50.0,
+  "tE": 150.0,
+  "window_tE": 3.5,
+  "production_n_time": 10000,
+  "M_total_Msun": 3.0,
+  "rEhat_AU": 5.0,
+  "theta": 0.0,
+  "phi": 0.0,
+  "inclination": 1.5707963267948966,
+  "n_random_multistarts": 12,
+  "random_seed": 12345,
+  "maxiter": 50000,
+  "time_levels": [
+    5000,
+    10000,
+    20000,
+    40000,
+    80000
+  ],
+  "adaptive_close_x_center": 0.11984243,
+  "adaptive_half_width_tE": 0.01,
+  "adaptive_n_base": 10000,
+  "adaptive_n_local": 40000,
+  "cases": [
+    {
+      "key": "one_luminous_hidden_long",
+      "description": "One luminous source; very long period; strong intrinsic degeneracy",
+      "u0": 0.01,
+      "P_days": 100000.0,
+      "q_mass": 0.5,
+      "qflux": 0.0,
+      "D_stored": 1.5673343565745715e-05,
+      "time_resolution": false,
+      "adaptive_reference": false
+    },
+    {
+      "key": "one_luminous_small_u0",
+      "description": "One luminous source; u0=0.01; P approximately tE",
+      "u0": 0.01,
+      "P_days": 142.08308325339223,
+      "q_mass": 0.5,
+      "qflux": 0.0,
+      "D_stored": 0.04769982458372526,
+      "time_resolution": true,
+      "adaptive_reference": false
+    },
+    {
+      "key": "photocenter_cancel",
+      "description": "Two luminous sources on qf=qM cancellation locus",
+      "u0": 0.1,
+      "P_days": 150.0,
+      "q_mass": 0.5,
+      "qflux": 0.5,
+      "D_stored": null,
+      "time_resolution": true,
+      "adaptive_reference": false
+    },
+    {
+      "key": "close_control",
+      "description": "Two luminous sources; ordinary control trajectory",
+      "u0": 0.1,
+      "P_days": 150.0,
+      "q_mass": 0.3,
+      "qflux": 0.01,
+      "D_stored": null,
+      "time_resolution": false,
+      "adaptive_reference": false
+    },
+    {
+      "key": "close_extreme",
+      "description": "Extreme point-source close approach",
+      "u0": 0.1,
+      "P_days": 150.0,
+      "q_mass": 0.09,
+      "qflux": 0.01,
+      "D_stored": null,
+      "time_resolution": true,
+      "adaptive_reference": true
+    }
+  ]
+}

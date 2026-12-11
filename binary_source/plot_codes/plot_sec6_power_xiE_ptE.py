@@ -324,7 +324,7 @@ def pairs_figure(pairs, outdir, tex, primary, background):
                 ax.set_xlim(max(log_edges(xs)[0], ex[0]), min(log_edges(xs)[-1], ex[-1]))
                 ax.set_ylim(max(log_edges(ps)[0], ep[0]), min(log_edges(ps)[-1], ep[-1]))
             ax.contour(xr, pr, m.T, levels=[0.5, 0.9], colors="w",
-                       linewidths=[1.3, 0.7], zorder=13)
+                       linewidths=[1.3, 1.0], linestyles=["-", "--"], zorder=13)
             if r == 0:
                 ax.set_title(rf"$u_0 = {u0:g}$")
             if k == 0:
@@ -332,17 +332,21 @@ def pairs_figure(pairs, outdir, tex, primary, background):
             if r == nr - 1:
                 ax.set_xlabel(r"$\xi_{\rm rel}$")
     lev = LEVELS[primary][1]
+    # 3 sigma stated as the one-sided false-positive probability of the threshold
+    lev_short = {"3sigma": r"$3\sigma$ threshold (false-positive probability $1.35\times10^{-3}$)",
+                 "5": r"$5\%$ false-positive probability"}[primary]
     outline = [pe.Stroke(linewidth=2.6, foreground="k"), pe.Normal()]
     handles = [Line2D([], [], color="w", lw=1.4, path_effects=outline),
-               Line2D([], [], color="w", lw=0.8, path_effects=outline),
+               Line2D([], [], color="w", lw=1.1, ls="--", path_effects=outline),
                Line2D([], [], color="crimson", lw=1.2, ls="--"),
                Line2D([], [], color="crimson", lw=1.2)]
     names = [r"$\varepsilon=0.5$", r"$\varepsilon=0.9$",
              r"$D_{\rm BSPL-PSPL}=10^{-3}$", r"$D_{\rm BSPL-PSPL}=10^{-2}$"]
     lax.legend(handles, names, loc="center", ncol=4, frameon=False, handlelength=1.8,
-               columnspacing=1.2, title=f"Roman, F146 = {float(rows[0][2]['F146'][0]):g}, {lev}")
+               columnspacing=1.2,
+               title=f"Roman GBTDS, F146 = {float(rows[0][2]['F146'][0]):g}, {lev_short}")
     label = {"D": r"$D_{\rm BSPL-PSPL}$ (intrinsic, median over orientations)",
-             "power": f"Detection efficiency ({lev}), mean over orientations",
+             "power": "Detection efficiency, mean over orientations",
              "fap": r"False-alarm probability of the median $T$ under $H_1$"}[background]
     fig.colorbar(pcm, ax=list(axes.ravel()), shrink=0.9, label=label)
     return save_figure(fig, Path(outdir) / f"sec6_pairs_{background}_xirel_ptE")

@@ -445,3 +445,13 @@ ignored), added with git add -f:
   scripts of Figure 1 (figures/figures_lightcurves/u0_peak_examples.{png,pdf}, 2026-11-06).
 Not found: the finite-source value (D = 0.09 with rho_2 = 1e-4-3e-3) and the close-control
 change (< 2e-4) quoted in the manuscript.
+
+## 28. Finite-source check of the extreme close approach (2026-12-11)
+
+- results/finite_source_sanity/ recovered from the local computer
+  (binary_source/analysis/sanity_check_finite_source.py); numbers to be quoted in the
+  manuscript only after reading finite_source_sanity_metrics.csv.
+- Figure 1 comes from plot_u0_peak_examples_fits.py: panel (a) reference orientation
+  (0, 0, pi/2), M1 = 2, M2 = 1; panel (b) (0.7222 pi, 1.1667 pi, pi/2), M1 = 1, M2 = 1.4,
+  tE = 150 d. D = 0.61 in panel (b) is that orientation (the 0.517 obtained earlier used
+  the reference orientation).

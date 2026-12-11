@@ -393,3 +393,30 @@ The 4x3 figure with every layer was too loaded for the main text. Decision:
   P*(xi_rel) from static_pair_frontier (..._qM0p5_qf0p05_xs4_g32_sobol_sp) against the
   Kepler line xi_rel = (M P^2)^(1/3) / r_E; crossing at xi_rel = 0.175, P/tE = 8.12,
   P = 244 d (text: 250 d -> 240 d, xi_rel 0.17 -> 0.18).
+
+## 26. Readings of saved products for the numbers of the manuscript (2026-12-11)
+
+Full output in docs/evidence/evidence_2026-12-11.txt (read-only commands: the appendix
+command of plot_xirel_ptE_two_luminous.py, plot_xiE_ptE_maps.py --static-pair-frontier,
+and readings of summary_xiE_ptE.npz, ddet_dark.csv, summary_qM_qf.npz,
+gv_sec6_h0_final, gv_sec6_h0_lum_v2 and the *_k_h1.json files).
+- Pairs against one luminous source at xi_E = xi_ph, median |dlog10 D|: (0.5,0.05) 0.260 /
+  0.079 / 0.054 (u0 = 0.01 / 0.3 / 1); (0.8,0.3) 0.878 / 0.148 / 0.075.
+- P*: (0.5,0.05) 154 -> 17 tE (xi_rel 1e-3 -> 0.062, u0 = 0.3), 476 tE at 1e-3 (u0 = 1),
+  <= 2.38 tE for xi_rel <= 0.094 (u0 = 0.01); (0.8,0.3) 66.9 and 209 tE at 1e-3;
+  B = eta 1.88 tE (0.91-5) and 7.95 tE (3.5-19). Below the grid at u0 = 0.01:
+  q_f = q_M for xi_rel <= 0.143, (0.8,0.3) for 0.0035-0.094 (log section 5 said 0.01:
+  superseded). D_orb/D_static at the longest period ~1e-3 / ~4e-3 / ~4e-5.
+- One luminous, xi_E = 0.1, P = 1 yr, tE = 30 d: median D 5.6e-4 / 2.8e-3 / 4.6e-3,
+  median |dtE|/tE 0.025 / 0.024 / 0.025 (u0 = 0.01 / 0.3 / 1).
+- D_det over P/tE, g = 0 (min/median, max/median): F146 = 21: 0.992-1.025 (u0 = 0.01),
+  0.963-1.281 (0.3), 0.389-1.258 (1). p16-p84 over all F146: within 2% (0.01),
+  18% (0.3), down to 0.40 (1). (Log section 6 said +-20%: superseded.)
+- (q_M, q_f) plane, u0 = 0.1: P/tE = 1, D dark / D(q_f = q_M) = 1.8-3.4 (q_M 0.01-1),
+  |dtE|/tE on q_f = q_M <= 0.47%, dark > 1% for q_M >= 0.154; P/tE = 10, q_M = 1 dark
+  D = 3.3e-3 and 3.8%, q_f = q_M D = 0.011-0.053 for q_M >= 0.1.
+- H0 (63 nodes): k_local median 3.72, range 2.36-4.56; F146 = 21: c(5%) 12.5-17.3,
+  c(3 sigma) 20.5-25.7. Luminous alternative (5 nodes): k_local 4.88-6.40.
+- Pearson (fit_k_h1, 12 cells): one luminous 9.86/7 (k_H1), 62.7/9 (k_local); pair (1,1)
+  13.3/9 and 126/10.
+- data/parsec/isochrone_output717432377933.dat is not in the che clone.

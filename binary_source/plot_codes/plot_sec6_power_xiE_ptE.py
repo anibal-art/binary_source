@@ -323,8 +323,12 @@ def pairs_figure(pairs, outdir, tex, primary, background):
                 ex, ep = log_edges(xr), log_edges(pr)
                 ax.set_xlim(max(log_edges(xs)[0], ex[0]), min(log_edges(xs)[-1], ex[-1]))
                 ax.set_ylim(max(log_edges(ps)[0], ep[0]), min(log_edges(ps)[-1], ep[-1]))
-            ax.contour(xr, pr, m.T, levels=[0.5, 0.9], colors="w",
-                       linewidths=[1.3, 1.0], linestyles=["-", "--"], zorder=13)
+            # black efficiency contours with a white edge, visible on both ends of the colour map
+            cs = ax.contour(xr, pr, m.T, levels=[0.5, 0.9], colors="k",
+                            linewidths=[1.3, 1.0], linestyles=["-", "--"], zorder=13)
+            edge = [pe.Stroke(linewidth=2.8, foreground="w"), pe.Normal()]
+            for art in getattr(cs, "collections", None) or [cs]:
+                art.set_path_effects(edge)
             if r == 0:
                 ax.set_title(rf"$u_0 = {u0:g}$")
             if k == 0:
@@ -335,9 +339,9 @@ def pairs_figure(pairs, outdir, tex, primary, background):
     # 3 sigma stated as the one-sided false-positive probability of the threshold
     lev_short = {"3sigma": r"$3\sigma$ threshold (false-positive probability $1.35\times10^{-3}$)",
                  "5": r"$5\%$ false-positive probability"}[primary]
-    outline = [pe.Stroke(linewidth=2.6, foreground="k"), pe.Normal()]
-    handles = [Line2D([], [], color="w", lw=1.4, path_effects=outline),
-               Line2D([], [], color="w", lw=1.1, ls="--", path_effects=outline),
+    outline = [pe.Stroke(linewidth=2.8, foreground="w"), pe.Normal()]
+    handles = [Line2D([], [], color="k", lw=1.4, path_effects=outline),
+               Line2D([], [], color="k", lw=1.1, ls="--", path_effects=outline),
                Line2D([], [], color="crimson", lw=1.2, ls="--"),
                Line2D([], [], color="crimson", lw=1.2)]
     names = [r"$\varepsilon=0.5$", r"$\varepsilon=0.9$",

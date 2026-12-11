@@ -455,3 +455,15 @@ change (< 2e-4) quoted in the manuscript.
   (0, 0, pi/2), M1 = 2, M2 = 1; panel (b) (0.7222 pi, 1.1667 pi, pi/2), M1 = 1, M2 = 1.4,
   tE = 150 d. D = 0.61 in panel (b) is that orientation (the 0.517 obtained earlier used
   the reference orientation).
+
+## 29. Validation of k_H1 for the pair (0.5, 0.05) (2026-12-11)
+
+- k_H1 = 9.42 was fitted on noisy H1 light curves of the pair (1, 1) only and is used for
+  the three pairs of the manuscript. With the one-source value k = 6.21 instead, D_det of
+  the pairs would rise by at most 11% (noncentral chi2 with c(3 sigma) = 22-28); the
+  manuscript states this bound (Appendix B).
+- Direct check: 12 cells x 100 realizations of (0.5, 0.05), selected with the same seed
+  and lambda targets as the (1, 1) cells, run with the same pipeline as
+  sec6_h1_validation_lum_v2 (runner with the luminous v1 policy, omega profiles with v2).
+  Config: configs/lrt_tasks/sec6_h1_validation_lum_q0p5_f0p05_v2.json; cells:
+  results/roman_sec6_2lum/validation_cells_q0p5_f0p05.json.

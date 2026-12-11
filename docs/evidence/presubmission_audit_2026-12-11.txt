@@ -64,8 +64,52 @@
            qM1_qf1 g=  0 F146=21 u0=1     | 3.9684e-03 [2.0779e-03, 4.5284e-03] n=29 | P/tE 0.38-283 | min 2.0628e-03 max 4.7554e-03
 
 ### C. leave-one-out of k_H1
+  results/roman_sec6_2lum/validation_cells_q1_f1_k_h1.json: keys ['k_h1', 'k_h1_68', 'k_h1_moment_mean_T_minus_lambda', 'n_cells', 'pearson_chi2_k_h1', 'pearson_chi2_k_local', 'pearson_dof_k_h1', 'pearson_dof_k_local', 'pearson_p_k_h1', 'pearson_p_k_local']
+  results/roman_sec6_2lum/validation_cells_q1_f1_loo_k_h1.json: keys ['k_h1', 'k_h1_68', 'k_h1_moment_mean_T_minus_lambda', 'loo', 'n_cells', 'pearson_3s', 'pearson_chi2_k_h1', 'pearson_chi2_k_local', 'pearson_dof_k_h1', 'pearson_dof_k_local', 'pearson_p_k_h1', 'pearson_p_k_local']
+  results/roman_sec6_2lum/validation_cells_q1_f1_loo_k_h1.json: k_H1 9.42 [9.050000000000008, 9.780000000000008], n_cells 12, Pearson 13.3/9 (k_H1), 126.0/10 (k_local), 3 sigma in-sample {'chi2': 22.6549212819824, 'dof': 12}
+    05          all: n=12 signed +0.001 abs 0.030 max|e| 0.096
+    05 pred 0.2-0.8: n=6 signed +0.013 abs 0.039 max|e| 0.068
+    3s          all: n=12 signed -0.000 abs 0.036 max|e| 0.166
+    3s pred 0.2-0.8: n=3 signed -0.052 abs 0.072 max|e| 0.166
+           sec6_validation:c00 lam   5.80 k_loo 9.62 | 3s pred 0.044 meas 0.040
+           sec6_validation:c01 lam  10.67 k_loo 9.30 | 3s pred 0.150 meas 0.210
+           sec6_validation:c02 lam  13.87 k_loo 9.24 | 3s pred 0.169 meas 0.270
+           sec6_validation:c03 lam  22.95 k_loo 9.34 | 3s pred 0.629 meas 0.610
+           sec6_validation:c04 lam  30.87 k_loo 9.41 | 3s pred 0.851 meas 0.850
+           sec6_validation:c05 lam  44.48 k_loo 9.41 | 3s pred 0.982 meas 1.000
+           sec6_validation:c06 lam   5.87 k_loo 9.41 | 3s pred 0.039 meas 0.030
+           sec6_validation:c07 lam   9.96 k_loo 9.29 | 3s pred 0.073 meas 0.070
+           sec6_validation:c08 lam  13.96 k_loo 9.47 | 3s pred 0.260 meas 0.290
+           sec6_validation:c09 lam  21.95 k_loo 9.70 | 3s pred 0.606 meas 0.440
+           sec6_validation:c10 lam  32.10 k_loo 9.39 | 3s pred 0.873 meas 0.880
+           sec6_validation:c11 lam  41.40 k_loo 9.41 | 3s pred 0.966 meas 0.950
+  results/roman_sec6_2lum/validation_cells_q1_f1_v2prof_k_h1.json: keys ['k_h1', 'k_h1_68', 'k_h1_moment_mean_T_minus_lambda', 'n_cells', 'pearson_chi2_k_h1', 'pearson_chi2_k_local', 'pearson_dof_k_h1', 'pearson_dof_k_local', 'pearson_p_k_h1', 'pearson_p_k_local']
+  results/roman_sec6_final/validation/cells_k_h1.json: keys ['k_h1', 'k_h1_68', 'k_h1_moment_mean_T_minus_lambda', 'n_cells', 'pearson_chi2_k_h1', 'pearson_chi2_k_local', 'pearson_dof_k_h1', 'pearson_dof_k_local', 'pearson_p_k_h1', 'pearson_p_k_local']
+  results/roman_sec6_final/validation/cells_loo.json: keys ['Mtot_Msun', 'asimov', 'cells', 'gv_summary', 'n_realizations', 'q_mass', 'rEhat_AU', 'seed', 't0', 'tE']
+  results/roman_sec6_final/validation/cells_loo_k_h1.json: keys ['k_h1', 'k_h1_68', 'k_h1_moment_mean_T_minus_lambda', 'loo', 'n_cells', 'pearson_3s', 'pearson_chi2_k_h1', 'pearson_chi2_k_local', 'pearson_dof_k_h1', 'pearson_dof_k_local', 'pearson_p_k_h1', 'pearson_p_k_local']
+  results/roman_sec6_final/validation/cells_loo_k_h1.json: k_H1 6.21 [5.8700000000000045, 6.5400000000000045], n_cells 12, Pearson 9.9/7 (k_H1), 62.7/9 (k_local), 3 sigma in-sample {'chi2': 19.90767720485977, 'dof': 11}
+    05          all: n=12 signed +0.001 abs 0.029 max|e| 0.134
+    05 pred 0.2-0.8: n=6 signed -0.001 abs 0.055 max|e| 0.134
+    3s          all: n=12 signed -0.017 abs 0.036 max|e| 0.075
+    3s pred 0.2-0.8: n=4 signed -0.004 abs 0.037 max|e| 0.074
+           sec6_validation:c00 lam   6.14 k_loo 6.07 | 3s pred 0.061 meas 0.080
+           sec6_validation:c01 lam  10.52 k_loo 5.91 | 3s pred 0.186 meas 0.210
+           sec6_validation:c02 lam  14.23 k_loo 6.20 | 3s pred 0.325 meas 0.380
+           sec6_validation:c03 lam  21.77 k_loo 6.21 | 3s pred 0.659 meas 0.670
+           sec6_validation:c04 lam  35.17 k_loo 6.19 | 3s pred 0.968 meas 0.950
+           sec6_validation:c05 lam  48.77 k_loo 6.20 | 3s pred 0.998 meas 1.000
+           sec6_validation:c06 lam   5.53 k_loo 6.63 | 3s pred 0.127 meas 0.060
+           sec6_validation:c07 lam  10.48 k_loo 6.29 | 3s pred 0.195 meas 0.120
+           sec6_validation:c08 lam  14.59 k_loo 6.20 | 3s pred 0.354 meas 0.280
+           sec6_validation:c09 lam  21.21 k_loo 6.18 | 3s pred 0.668 meas 0.660
+           sec6_validation:c10 lam  29.81 k_loo 6.21 | 3s pred 0.930 meas 0.880
+           sec6_validation:c11 lam  42.85 k_loo 6.20 | 3s pred 0.985 meas 0.960
+  results/roman_sec6_final/validation/cells_loo_result.csv: keys []
+
+### D. bootstrap 16-84 of the Gross-Vitells critical values per H0 node
+  63 node files; keys of the first: ['N0_fit', 'N_c0', 'N_mean', 'N_sem', 'T', 'alpha', 'bands', 'bootstrap_16_84', 'c0', 'c_crit_empirical', 'c_crit_extra', 'c_crit_gv_kN', 'c_crit_gv_klocal', 'c_crit_wilks', 'config_id', 'k_N', 'k_local', 'k_local_from_variance', 'k_wilks', 'levels', 'n_realizations', 'profiles', 'survival']
 Traceback (most recent call last):
-  File "/export/storage3/rubin/microlensing/romanrubin/binary_source/tools/audit_presubmission.py", line 85, in <module>
-    loo = r["loo"]
-          ~^^^^^^^
-KeyError: 'loo'
+  File "/export/storage3/rubin/microlensing/romanrubin/binary_source/tools/audit_presubmission.py", line 116, in <module>
+    lo, hi = b[key]
+    ^^^^^^
+ValueError: too many values to unpack (expected 2)

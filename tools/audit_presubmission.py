@@ -79,9 +79,15 @@ for path in ("results/roman_sec6_final/ddet_dark.csv", "results/roman_sec6_final
               f"P/tE {v[0, 0]:.3g}-{v[-1, 0]:.3g} | min {v[:, 1].min():.4e} max {v[:, 1].max():.4e}")
 
 section("C. leave-one-out of k_H1")
-for path in ("results/roman_sec6_final/validation/cells_k_h1.json",
-             "results/roman_sec6_2lum/validation_cells_q1_f1_v2prof_k_h1.json"):
-    r = json.loads(Path(path).read_text())
+cands = sorted(set(glob.glob("results/roman_sec6_final/validation/*k_h1*.json")
+                   + glob.glob("results/roman_sec6_final/validation/*loo*")
+                   + glob.glob("results/roman_sec6_2lum/*k_h1*.json")))
+for path in cands:
+    r = json.loads(Path(path).read_text()) if path.endswith(".json") else {}
+    keys = sorted(r.keys()) if isinstance(r, dict) else type(r).__name__
+    print(f"  {path}: keys {keys}")
+    if not isinstance(r, dict) or "loo" not in r:
+        continue
     loo = r["loo"]
     print(f"  {path}: k_H1 {r['k_h1']:.2f} {r['k_h1_68']}, n_cells {r['n_cells']}, Pearson "
           f"{r['pearson_chi2_k_h1']:.1f}/{r['pearson_dof_k_h1']} (k_H1), "

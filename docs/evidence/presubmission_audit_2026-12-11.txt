@@ -108,8 +108,234 @@
 
 ### D. bootstrap 16-84 of the Gross-Vitells critical values per H0 node
   63 node files; keys of the first: ['N0_fit', 'N_c0', 'N_mean', 'N_sem', 'T', 'alpha', 'bands', 'bootstrap_16_84', 'c0', 'c_crit_empirical', 'c_crit_extra', 'c_crit_gv_kN', 'c_crit_gv_klocal', 'c_crit_wilks', 'config_id', 'k_N', 'k_local', 'k_local_from_variance', 'k_wilks', 'levels', 'n_realizations', 'profiles', 'survival']
-Traceback (most recent call last):
-  File "/export/storage3/rubin/microlensing/romanrubin/binary_source/tools/audit_presubmission.py", line 116, in <module>
-    lo, hi = b[key]
-    ^^^^^^
-ValueError: too many values to unpack (expected 2)
+  gross_vitells_h0_tE30_te30_m19_u00_pi0: k_local 3.71 N_c0 1.48 c05 15.30 c3s 23.68 | c_crit_gv_kN [12.63, 13.55]; c_crit_gv_klocal [14.29, 16.21]; extra_klocal {"0.0027": [20.997602029621508, 23.092006059359814], "0.00135": [22.545518076247337, 24.674381551627945], "2.87e-07": [40.85184544078726, 43.263254422149664]}; k_N [2.77, 3.17]; k_local [3.35, 4.03]
+  gross_vitells_h0_tE30_te30_m19_u00_pi0_g1: k_local 4.52 N_c0 1.24 c05 17.60 c3s 26.21 | c_crit_gv_kN [12.83, 13.86]; c_crit_gv_klocal [16.16, 18.92]; extra_klocal {"0.0027": [23.05687569780163, 25.990163721765253], "0.00135": [24.646595730350164, 27.617092185486964], "2.87e-07": [43.23257739667583, 46.53643333959286]}; k_N [2.94, 3.36]; k_local [4.07, 4.93]
+  gross_vitells_h0_tE30_te30_m19_u00_pi0_g4: k_local 3.95 N_c0 1.86 c05 16.60 c3s 25.01 | c_crit_gv_kN [13.12, 13.98]; c_crit_gv_klocal [15.56, 17.67]; extra_klocal {"0.0027": [22.333497436252188, 24.57713612958705], "0.00135": [23.894756848973874, 26.164839541248888], "2.87e-07": [42.25923261939952, 44.82935606774893]}; k_N [2.81, 3.16]; k_local [3.62, 4.29]
+  gross_vitells_h0_tE30_te30_m19_u01_pi0: k_local 4.09 N_c0 1.30 c05 16.24 c3s 24.73 | c_crit_gv_kN [13.49, 14.41]; c_crit_gv_klocal [15.28, 17.14]; extra_klocal {"0.0027": [22.10757705139471, 24.11210183719209], "0.00135": [23.67685858887064, 25.71092491033585], "2.87e-07": [42.14433228902055, 44.4529372421589]}; k_N [3.13, 3.54]; k_local [3.74, 4.39]
+  gross_vitells_h0_tE30_te30_m19_u01_pi0_g1: k_local 3.37 N_c0 1.12 c05 13.62 c3s 21.93 | c_crit_gv_kN [13.62, 14.53]; c_crit_gv_klocal [12.98, 14.17]; extra_klocal {"0.0027": [19.656587716048453, 20.980373836533005], "0.00135": [21.199139796333522, 22.54259536955893], "2.87e-07": [39.41131912859806, 40.93941118896527]}; k_N [3.27, 3.68]; k_local [3.12, 3.59]
+  gross_vitells_h0_tE30_te30_m19_u01_pi0_g4: k_local 4.56 N_c0 1.26 c05 17.79 c3s 26.4 | c_crit_gv_kN [13.04, 14.01]; c_crit_gv_klocal [16.38, 19.07]; extra_klocal {"0.0027": [23.29509207902512, 26.121989528469435], "0.00135": [24.885936079465257, 27.740180611245517], "2.87e-07": [43.528915171858515, 46.66766752961308]}; k_N [2.99, 3.42]; k_local [4.12, 4.93]
+  gross_vitells_h0_tE30_te30_m19_u02_pi0: k_local 3.89 N_c0 1.10 c05 15.21 c3s 23.67 | c_crit_gv_kN [13.93, 14.66]; c_crit_gv_klocal [14.52, 15.88]; extra_klocal {"0.0027": [21.333565277066526, 22.826374947924478], "0.00135": [22.91053803239594, 24.414362318822775], "2.87e-07": [41.3596732526759, 43.05583556963958]}; k_N [3.44, 3.77]; k_local [3.67, 4.13]
+  gross_vitells_h0_tE30_te30_m19_u02_pi0_g1: k_local 3.99 N_c0 1.22 c05 15.78 c3s 24.26 | c_crit_gv_kN [12.90, 13.93]; c_crit_gv_klocal [14.94, 16.72]; extra_klocal {"0.0027": [21.803663584929023, 23.679108742617963], "0.00135": [23.371981182386044, 25.275771146379558], "2.87e-07": [41.810092304891135, 43.98152435267954]}; k_N [3.00, 3.46]; k_local [3.69, 4.28]
+  gross_vitells_h0_tE30_te30_m19_u02_pi0_g4: k_local 4.00 N_c0 1.38 c05 16.07 c3s 24.54 | c_crit_gv_kN [12.81, 13.72]; c_crit_gv_klocal [14.60, 17.57]; extra_klocal {"0.0027": [21.382572906555303, 24.545474650007705], "0.00135": [22.93911067173596, 26.15127421159574], "2.87e-07": [41.31081997910905, 44.935946322921076]}; k_N [2.89, 3.26]; k_local [3.53, 4.48]
+  gross_vitells_h0_tE30_te30_m19_u03_pi0: k_local 3.67 N_c0 1.54 c05 15.25 c3s 23.61 | c_crit_gv_kN [12.05, 12.87]; c_crit_gv_klocal [14.41, 16.08]; extra_klocal {"0.0027": [21.125353021463418, 22.94206402474681], "0.00135": [22.676049294471763, 24.517354205252467], "2.87e-07": [40.954030378951735, 43.04244051414212]}; k_N [2.62, 2.97]; k_local [3.38, 3.94]
+  gross_vitells_h0_tE30_te30_m19_u03_pi0_g1: k_local 3.99 N_c0 1.22 c05 15.78 c3s 24.26 | c_crit_gv_kN [12.98, 13.65]; c_crit_gv_klocal [14.95, 16.66]; extra_klocal {"0.0027": [21.785660311797397, 23.623954723065523], "0.00135": [23.361119926187655, 25.21652103372317], "2.87e-07": [41.84020781608666, 43.91758707075255]}; k_N [3.04, 3.31]; k_local [3.73, 4.27]
+  gross_vitells_h0_tE30_te30_m19_u03_pi0_g4: k_local 3.23 N_c0 1.40 c05 13.66 c3s 21.9 | c_crit_gv_kN [12.12, 12.96]; c_crit_gv_klocal [12.90, 14.30]; extra_klocal {"0.0027": [19.52183441528087, 21.052624807104053], "0.00135": [21.05413083263172, 22.608093646424322], "2.87e-07": [39.147301406529984, 40.92990369366233]}; k_N [2.65, 2.99]; k_local [2.95, 3.46]
+  gross_vitells_h0_tE30_te30_m19_u04_pi0: k_local 3.91 N_c0 1.08 c05 15.25 c3s 23.72 | c_crit_gv_kN [13.74, 14.42]; c_crit_gv_klocal [14.50, 16.05]; extra_klocal {"0.0027": [21.33020203934294, 23.004140147744142], "0.00135": [22.903040727768307, 24.600046463870758], "2.87e-07": [41.37415330550313, 43.28721447524464]}; k_N [3.32, 3.62]; k_local [3.68, 4.19]
+  gross_vitells_h0_tE30_te30_m19_u04_pi0_g1: k_local 3.93 N_c0 0.94 c05 14.97 c3s 23.47 | c_crit_gv_kN [13.61, 14.44]; c_crit_gv_klocal [14.37, 15.48]; extra_klocal {"0.0027": [21.2461739879583, 22.454167295427247], "0.00135": [22.823222469454176, 24.05166918090924], "2.87e-07": [41.31482659759714, 42.69460994174163]}; k_N [3.39, 3.77]; k_local [3.71, 4.09]
+  gross_vitells_h0_tE30_te30_m19_u04_pi0_g4: k_local 3.86 N_c0 1.40 c05 15.67 c3s 24.09 | c_crit_gv_kN [13.44, 14.22]; c_crit_gv_klocal [14.98, 16.72]; extra_klocal {"0.0027": [21.786015729926138, 23.637599823980427], "0.00135": [23.351885949418847, 25.22627782926445], "2.87e-07": [41.77176670644454, 43.87932169124416]}; k_N [3.14, 3.47]; k_local [3.63, 4.18]
+  gross_vitells_h0_tE30_te30_m19_u05_pi0: k_local 3.74 N_c0 1.28 c05 15.07 c3s 23.47 | c_crit_gv_kN [14.13, 14.95]; c_crit_gv_klocal [14.56, 15.64]; extra_klocal {"0.0027": [21.361107612862906, 22.519704794527723], "0.00135": [22.92517967798357, 24.1007810688696], "2.87e-07": [41.32997915252748, 42.63406866054948]}; k_N [3.40, 3.76]; k_local [3.57, 3.94]
+  gross_vitells_h0_tE30_te30_m19_u05_pi0_g1: k_local 4.18 N_c0 1.66 c05 17.13 c3s 25.61 | c_crit_gv_kN [14.06, 14.91]; c_crit_gv_klocal [16.36, 17.80]; extra_klocal {"0.0027": [23.197939336688215, 24.733287783652177], "0.00135": [24.77244394831719, 26.32580060349492], "2.87e-07": [43.30498740863157, 45.061975211421625]}; k_N [3.21, 3.57]; k_local [3.92, 4.39]
+  gross_vitells_h0_tE30_te30_m19_u05_pi0_g4: k_local 3.51 N_c0 1.62 c05 14.86 c3s 23.17 | c_crit_gv_kN [13.53, 14.42]; c_crit_gv_klocal [14.24, 15.48]; extra_klocal {"0.0027": [20.927126183943525, 22.291423355514528], "0.00135": [22.47800333794016, 23.862433942482163], "2.87e-07": [40.71486176676149, 42.30748174794508]}; k_N [3.03, 3.39]; k_local [3.30, 3.74]
+  gross_vitells_h0_tE30_te30_m19_u06_pi0: k_local 3.95 N_c0 2.42 c05 17.24 c3s 25.62 | c_crit_gv_kN [13.93, 14.48]; c_crit_gv_klocal [16.36, 18.11]; extra_klocal {"0.0027": [23.10260054335541, 24.974103021504373], "0.00135": [24.660612320504054, 26.555633034731493], "2.87e-07": [43.04756750121786, 45.16232377268601]}; k_N [2.84, 3.07]; k_local [3.67, 4.22]
+  gross_vitells_h0_tE30_te30_m19_u06_pi0_g1: k_local 3.97 N_c0 1.88 c05 16.70 c3s 25.12 | c_crit_gv_kN [14.08, 14.62]; c_crit_gv_klocal [16.01, 17.47]; extra_klocal {"0.0027": [22.807619762520886, 24.37237796156792], "0.00135": [24.374163386933315, 25.957271994975194], "2.87e-07": [42.812173633825736, 44.572910875515184]}; k_N [3.01, 3.24]; k_local [3.75, 4.20]
+  gross_vitells_h0_tE30_te30_m19_u06_pi0_g4: k_local 3.68 N_c0 2.44 c05 16.34 c3s 24.65 | c_crit_gv_kN [13.86, 14.53]; c_crit_gv_klocal [15.74, 17.00]; extra_klocal {"0.0027": [22.445125239311615, 23.80799568809369], "0.00135": [23.994869170206123, 25.37918686750086], "2.87e-07": [42.303995004150515, 43.85592456768098]}; k_N [2.86, 3.12]; k_local [3.48, 3.90]
+  gross_vitells_h0_tE30_te30_m21_u00_pi0: k_local 3.20 N_c0 1.56 c05 13.81 c3s 22.02 | c_crit_gv_kN [12.51, 13.47]; c_crit_gv_klocal [13.17, 14.44]; extra_klocal {"0.0027": [19.800902323046024, 21.17270303307539], "0.00135": [21.332801228336006, 22.72478441838784], "2.87e-07": [39.43782058290043, 41.04447283242263]}; k_N [2.70, 3.10]; k_local [2.97, 3.43]
+  gross_vitells_h0_tE30_te30_m21_u00_pi0_g1: k_local 3.33 N_c0 1.56 c05 14.22 c3s 22.47 | c_crit_gv_kN [12.39, 13.30]; c_crit_gv_klocal [13.52, 14.80]; extra_klocal {"0.0027": [20.152903013719357, 21.585628390699355], "0.00135": [21.686095782204024, 23.14745671314838], "2.87e-07": [39.82211258352938, 41.52867820275838]}; k_N [2.66, 3.04]; k_local [3.08, 3.57]
+  gross_vitells_h0_tE30_te30_m21_u00_pi0_g4: k_local 3.47 N_c0 1.72 c05 14.87 c3s 23.16 | c_crit_gv_kN [11.85, 12.78]; c_crit_gv_klocal [13.93, 15.73]; extra_klocal {"0.0027": [20.575615948033043, 22.541016880817452], "0.00135": [22.111597124982573, 24.109701891401198], "2.87e-07": [40.32126943108937, 42.57833046079491]}; k_N [2.46, 2.83]; k_local [3.15, 3.77]
+  gross_vitells_h0_tE30_te30_m21_u01_pi0: k_local 3.27 N_c0 1.38 c05 13.77 c3s 22.02 | c_crit_gv_kN [11.76, 12.72]; c_crit_gv_klocal [12.97, 14.59]; extra_klocal {"0.0027": [19.574462682318444, 21.376627915084757], "0.00135": [21.10394908744326, 22.941835462797165], "2.87e-07": [39.1963392674872, 41.284903716682834]}; k_N [2.48, 2.86]; k_local [2.99, 3.55]
+  gross_vitells_h0_tE30_te30_m21_u01_pi0_g1: k_local 3.00 N_c0 1.44 c05 13.05 c3s 21.2 | c_crit_gv_kN [11.06, 12.13]; c_crit_gv_klocal [12.31, 13.90]; extra_klocal {"0.0027": [18.848113862109216, 20.587096763928795], "0.00135": [20.355161675776696, 22.133001189846635], "2.87e-07": [38.30952634803061, 40.42211334333698]}; k_N [2.22, 2.70]; k_local [2.72, 3.32]
+  gross_vitells_h0_tE30_te30_m21_u01_pi0_g4: k_local 3.35 N_c0 1.46 c05 14.14 c3s 22.41 | c_crit_gv_kN [11.74, 12.74]; c_crit_gv_klocal [13.30, 15.05]; extra_klocal {"0.0027": [19.938225818209457, 21.87153555628094], "0.00135": [21.46777757305184, 23.440752425464215], "2.87e-07": [39.60594007299955, 41.89292312311971]}; k_N [2.49, 2.94]; k_local [3.06, 3.67]
+  gross_vitells_h0_tE30_te30_m21_u02_pi0: k_local 3.23 N_c0 1.32 c05 13.56 c3s 21.8 | c_crit_gv_kN [11.47, 12.41]; c_crit_gv_klocal [12.77, 14.47]; extra_klocal {"0.0027": [19.377283710256425, 21.267782513380475], "0.00135": [20.908885629746194, 22.8316523485333], "2.87e-07": [38.969315562875366, 41.23778402704128]}; k_N [2.44, 2.86]; k_local [2.92, 3.57]
+  gross_vitells_h0_tE30_te30_m21_u02_pi0_g1: k_local 2.67 N_c0 1.74 c05 12.48 c3s 20.49 | c_crit_gv_kN [11.23, 12.06]; c_crit_gv_klocal [11.97, 13.14]; extra_klocal {"0.0027": [18.384479720067297, 19.740234823460984], "0.00135": [19.874486105007467, 21.261023160910113], "2.87e-07": [37.68267402146803, 39.31632496935044]}; k_N [2.19, 2.55]; k_local [2.46, 2.92]
+  gross_vitells_h0_tE30_te30_m21_u02_pi0_g4: k_local 3.98 N_c0 1.12 c05 15.54 c3s 24.03 | c_crit_gv_kN [12.10, 13.01]; c_crit_gv_klocal [14.51, 16.54]; extra_klocal {"0.0027": [21.340084868419474, 23.502872700804243], "0.00135": [22.90915315925113, 25.10266870962079], "2.87e-07": [41.35099813986497, 43.82851689542357]}; k_N [2.71, 3.08]; k_local [3.65, 4.30]
+  gross_vitells_h0_tE30_te30_m21_u03_pi0: k_local 3.67 N_c0 1.04 c05 14.37 c3s 22.77 | c_crit_gv_kN [11.98, 12.86]; c_crit_gv_klocal [13.53, 15.11]; extra_klocal {"0.0027": [20.302023102669413, 22.0057207449797], "0.00135": [21.865997693213437, 23.591303097147968], "2.87e-07": [40.19053729244603, 42.168273729796596]}; k_N [2.74, 3.12]; k_local [3.38, 3.92]
+  gross_vitells_h0_tE30_te30_m21_u03_pi0_g1: k_local 2.98 N_c0 1.34 c05 12.84 c3s 20.99 | c_crit_gv_kN [12.15, 12.97]; c_crit_gv_klocal [12.35, 13.37]; extra_klocal {"0.0027": [18.903285689958253, 20.051781988914783], "0.00135": [20.41945098022652, 21.587617048147273], "2.87e-07": [38.40412473993269, 39.79468170949868]}; k_N [2.71, 3.05]; k_local [2.78, 3.19]
+  gross_vitells_h0_tE30_te30_m21_u03_pi0_g4: k_local 3.10 N_c0 1.46 c05 13.37 c3s 21.55 | c_crit_gv_kN [11.61, 12.41]; c_crit_gv_klocal [12.75, 13.98]; extra_klocal {"0.0027": [19.35508355317255, 20.69238069016876], "0.00135": [20.882800070760368, 22.234998745313952], "2.87e-07": [38.922630208348856, 40.50282036150986]}; k_N [2.45, 2.79]; k_local [2.88, 3.32]
+  gross_vitells_h0_tE30_te30_m21_u04_pi0: k_local 3.85 N_c0 1.36 c05 15.55 c3s 23.98 | c_crit_gv_kN [13.78, 14.39]; c_crit_gv_klocal [14.90, 16.27]; extra_klocal {"0.0027": [21.704480955748966, 23.168200148064102], "0.00135": [23.27526018892911, 24.75903562596348], "2.87e-07": [41.696087506074235, 43.387583041426176]}; k_N [3.24, 3.54]; k_local [3.63, 4.08]
+  gross_vitells_h0_tE30_te30_m21_u04_pi0_g1: k_local 3.51 N_c0 1.46 c05 14.63 c3s 22.95 | c_crit_gv_kN [12.27, 13.14]; c_crit_gv_klocal [13.87, 15.37]; extra_klocal {"0.0027": [20.57060799977737, 22.203128156883256], "0.00135": [22.117634551983564, 23.77282435726646], "2.87e-07": [40.36586843547935, 42.23497365343803]}; k_N [2.72, 3.09]; k_local [3.24, 3.77]
+  gross_vitells_h0_tE30_te30_m21_u04_pi0_g4: k_local 3.88 N_c0 1.52 c05 15.91 c3s 24.33 | c_crit_gv_kN [12.45, 13.15]; c_crit_gv_klocal [15.01, 16.86]; extra_klocal {"0.0027": [21.788626802967173, 23.772165946718328], "0.00135": [23.352640066093816, 25.36071388633342], "2.87e-07": [41.7461936118576, 44.00513057444388]}; k_N [2.73, 3.03]; k_local [3.58, 4.19]
+  gross_vitells_h0_tE30_te30_m21_u05_pi0: k_local 4.00 N_c0 1.64 c05 16.50 c3s 24.94 | c_crit_gv_kN [14.35, 15.05]; c_crit_gv_klocal [15.91, 17.18]; extra_klocal {"0.0027": [22.720151451757193, 24.094995474528172], "0.00135": [24.296593400882205, 25.687263063864005], "2.87e-07": [42.78825377401242, 44.329219031514235]}; k_N [3.36, 3.68]; k_local [3.82, 4.22]
+  gross_vitells_h0_tE30_te30_m21_u05_pi0_g1: k_local 3.86 N_c0 1.60 c05 15.97 c3s 24.38 | c_crit_gv_kN [13.26, 14.10]; c_crit_gv_klocal [15.18, 16.78]; extra_klocal {"0.0027": [21.95341931430451, 23.664369889634393], "0.00135": [23.51495209755897, 25.24821145529743], "2.87e-07": [41.89024778837426, 43.84400794700728]}; k_N [2.96, 3.30]; k_local [3.58, 4.11]
+  gross_vitells_h0_tE30_te30_m21_u05_pi0_g4: k_local 3.75 N_c0 1.60 c05 15.61 c3s 23.99 | c_crit_gv_kN [13.43, 14.15]; c_crit_gv_klocal [14.82, 16.38]; extra_klocal {"0.0027": [21.582670403607693, 23.241182236937405], "0.00135": [23.139475734007704, 24.82195108468247], "2.87e-07": [41.4980321280178, 43.39530365229544]}; k_N [2.96, 3.24]; k_local [3.50, 4.00]
+  gross_vitells_h0_tE30_te30_m21_u06_pi0: k_local 3.35 N_c0 2.68 c05 15.50 c3s 23.7 | c_crit_gv_kN [13.66, 14.15]; c_crit_gv_klocal [14.83, 16.11]; extra_klocal {"0.0027": [21.45293700183702, 22.811635577555016], "0.00135": [22.98299542934199, 24.362661099250175], "2.87e-07": [41.14251768867031, 42.69332356375379]}; k_N [2.67, 2.87]; k_local [3.15, 3.54]
+  gross_vitells_h0_tE30_te30_m21_u06_pi0_g1: k_local 3.86 N_c0 2.42 c05 16.91 c3s 25.27 | c_crit_gv_kN [13.66, 14.25]; c_crit_gv_klocal [16.12, 17.71]; extra_klocal {"0.0027": [22.868187935952104, 24.55180883578725], "0.00135": [24.42648640090081, 26.130469189582158], "2.87e-07": [42.78951413281781, 44.6829976571298]}; k_N [2.79, 3.03]; k_local [3.61, 4.09]
+  gross_vitells_h0_tE30_te30_m21_u06_pi0_g4: k_local 3.98 N_c0 2.42 c05 17.34 c3s 25.73 | c_crit_gv_kN [14.27, 14.96]; c_crit_gv_klocal [16.55, 18.16]; extra_klocal {"0.0027": [23.317288065935852, 25.04835555937044], "0.00135": [24.881486842210464, 26.633977659013613], "2.87e-07": [43.28234796311505, 45.25033098307791]}; k_N [2.97, 3.25]; k_local [3.73, 4.26]
+  gross_vitells_h0_tE30_te30_m23_u00_pi0: k_local 2.36 N_c0 1.96 c05 11.86 c3s 19.74 | c_crit_gv_kN [11.03, 11.97]; c_crit_gv_klocal [11.19, 12.41]; extra_klocal {"0.0027": [17.497039818038832, 18.8576849391594], "0.00135": [18.971618771261415, 20.357710491721733], "2.87e-07": [36.5703025597203, 38.21850197727428]}; k_N [2.05, 2.42]; k_local [2.11, 2.56]
+  gross_vitells_h0_tE30_te30_m23_u00_pi0_g1: k_local 2.79 N_c0 1.84 c05 12.94 c3s 21.0 | c_crit_gv_kN [11.40, 12.35]; c_crit_gv_klocal [12.28, 13.68]; extra_klocal {"0.0027": [18.745589408464962, 20.30695019971373], "0.00135": [20.245368850511078, 21.84272764835951], "2.87e-07": [38.08729496554687, 39.9595265380823]}; k_N [2.16, 2.53]; k_local [2.55, 3.05]
+  gross_vitells_h0_tE30_te30_m23_u00_pi0_g4: k_local 3.12 N_c0 1.78 c05 13.87 c3s 22.05 | c_crit_gv_kN [10.81, 11.77]; c_crit_gv_klocal [12.92, 14.95]; extra_klocal {"0.0027": [19.45716088532677, 21.70344801734463], "0.00135": [20.975759856693287, 23.2607574756148], "2.87e-07": [38.92225879042007, 41.60878398306499]}; k_N [2.02, 2.45]; k_local [2.76, 3.51]
+  gross_vitells_h0_tE30_te30_m23_u01_pi0: k_local 3.38 N_c0 1.84 c05 14.73 c3s 22.98 | c_crit_gv_kN [11.51, 12.45]; c_crit_gv_klocal [13.89, 15.73]; extra_klocal {"0.0027": [20.51190449900401, 22.51565668155309], "0.00135": [22.04320774825512, 24.07817369218676], "2.87e-07": [40.16945713259048, 42.49335574451558]}; k_N [2.22, 2.60]; k_local [3.07, 3.70]
+  gross_vitells_h0_tE30_te30_m23_u01_pi0_g1: k_local 3.15 N_c0 1.68 c05 13.83 c3s 22.03 | c_crit_gv_kN [12.43, 13.20]; c_crit_gv_klocal [13.32, 14.45]; extra_klocal {"0.0027": [19.914715409486195, 21.15946909751532], "0.00135": [21.4449830523136, 22.712727418350266], "2.87e-07": [39.54790720037533, 40.97848674026749]}; k_N [2.57, 2.87]; k_local [2.97, 3.36]
+  gross_vitells_h0_tE30_te30_m23_u01_pi0_g4: k_local 3.12 N_c0 1.88 c05 13.97 c3s 22.14 | c_crit_gv_kN [11.30, 12.23]; c_crit_gv_klocal [13.07, 14.97]; extra_klocal {"0.0027": [19.62531871663539, 21.683390577693064], "0.00135": [21.147152969230163, 23.23251344242947], "2.87e-07": [39.13993732511244, 41.51642869132273]}; k_N [2.12, 2.51]; k_local [2.81, 3.43]
+  gross_vitells_h0_tE30_te30_m23_u02_pi0: k_local 4.38 N_c0 1.12 c05 16.88 c3s 25.46 | c_crit_gv_kN [12.14, 13.17]; c_crit_gv_klocal [15.78, 18.10]; extra_klocal {"0.0027": [22.687508757493504, 25.167484918626336], "0.00135": [24.271384219071788, 26.786794779961244], "2.87e-07": [42.879565840834104, 45.704366037918135]}; k_N [2.77, 3.22]; k_local [4.02, 4.77]
+  gross_vitells_h0_tE30_te30_m23_u02_pi0_g1: k_local 3.50 N_c0 1.44 c05 14.57 c3s 22.89 | c_crit_gv_kN [12.19, 13.17]; c_crit_gv_klocal [13.70, 15.63]; extra_klocal {"0.0027": [20.385643976662607, 22.480112215261244], "0.00135": [21.92572818115976, 24.05804215306221], "2.87e-07": [40.15329567756011, 42.58335751325281]}; k_N [2.64, 3.05]; k_local [3.20, 3.86]
+  gross_vitells_h0_tE30_te30_m23_u02_pi0_g4: k_local 3.50 N_c0 1.36 c05 14.45 c3s 22.78 | c_crit_gv_kN [12.02, 13.00]; c_crit_gv_klocal [13.60, 15.24]; extra_klocal {"0.0027": [20.274645469996106, 22.056214415771176], "0.00135": [21.81770975932067, 23.623979125169022], "2.87e-07": [40.06391483002062, 42.136763851659914]}; k_N [2.58, 2.97]; k_local [3.22, 3.77]
+  gross_vitells_h0_tE30_te30_m23_u03_pi0: k_local 3.26 N_c0 1.48 c05 13.88 c3s 22.12 | c_crit_gv_kN [12.27, 13.14]; c_crit_gv_klocal [13.30, 14.55]; extra_klocal {"0.0027": [19.930497053572818, 21.31725874821149], "0.00135": [21.46675530064321, 22.88001188739673], "2.87e-07": [39.60141664224911, 41.25193767127121]}; k_N [2.71, 3.08]; k_local [3.05, 3.52]
+  gross_vitells_h0_tE30_te30_m23_u03_pi0_g1: k_local 3.59 N_c0 1.34 c05 14.69 c3s 23.04 | c_crit_gv_kN [12.37, 13.11]; c_crit_gv_klocal [14.09, 15.33]; extra_klocal {"0.0027": [20.821046139970875, 22.174302668391107], "0.00135": [22.370633480577627, 23.748536414180084], "2.87e-07": [40.68057504278111, 42.256076842275746]}; k_N [2.75, 3.05]; k_local [3.37, 3.81]
+  gross_vitells_h0_tE30_te30_m23_u03_pi0_g4: k_local 3.72 N_c0 1.38 c05 15.17 c3s 23.56 | c_crit_gv_kN [12.28, 12.99]; c_crit_gv_klocal [14.27, 15.96]; extra_klocal {"0.0027": [21.04095275427976, 22.836215962796228], "0.00135": [22.596436318021667, 24.415302935032397], "2.87e-07": [40.9211013992903, 42.97453852380651]}; k_N [2.64, 2.96]; k_local [3.44, 3.98]
+  gross_vitells_h0_tE30_te30_m23_u04_pi0: k_local 3.53 N_c0 1.52 c05 14.79 c3s 23.12 | c_crit_gv_kN [12.70, 13.34]; c_crit_gv_klocal [13.95, 15.58]; extra_klocal {"0.0027": [20.623201162753226, 22.417482103609796], "0.00135": [22.163286464229724, 23.985400006845666], "2.87e-07": [40.36491664390691, 42.44380692853014]}; k_N [2.76, 3.07]; k_local [3.23, 3.79]
+  gross_vitells_h0_tE30_te30_m23_u04_pi0_g1: k_local 3.80 N_c0 1.32 c05 15.33 c3s 23.75 | c_crit_gv_kN [12.88, 13.80]; c_crit_gv_klocal [14.43, 16.04]; extra_klocal {"0.0027": [21.22816327851462, 22.943696728860367], "0.00135": [22.790821575735816, 24.53129253222084], "2.87e-07": [41.16266880762389, 43.16715900621296]}; k_N [2.94, 3.33]; k_local [3.51, 4.04]
+  gross_vitells_h0_tE30_te30_m23_u04_pi0_g4: k_local 3.97 N_c0 1.52 c05 16.20 c3s 24.65 | c_crit_gv_kN [13.33, 14.22]; c_crit_gv_klocal [15.43, 16.96]; extra_klocal {"0.0027": [22.228043507757814, 23.862693533586167], "0.00135": [23.800309190340002, 25.451037184977615], "2.87e-07": [42.25678030538125, 44.10812636121258]}; k_N [3.01, 3.40]; k_local [3.72, 4.23]
+  gross_vitells_h0_tE30_te30_m23_u05_pi0: k_local 3.84 N_c0 1.78 c05 16.15 c3s 24.54 | c_crit_gv_kN [13.90, 14.50]; c_crit_gv_klocal [15.50, 16.77]; extra_klocal {"0.0027": [22.28449483067885, 23.616699018386537], "0.00135": [23.849157985716385, 25.197536309016712], "2.87e-07": [42.26656788938922, 43.7469357550533]}; k_N [3.03, 3.31]; k_local [3.64, 4.04]
+  gross_vitells_h0_tE30_te30_m23_u05_pi0_g1: k_local 3.77 N_c0 1.98 c05 16.14 c3s 24.5 | c_crit_gv_kN [13.62, 14.31]; c_crit_gv_klocal [15.49, 16.88]; extra_klocal {"0.0027": [22.22660013526319, 23.70850569363631], "0.00135": [23.777883113877223, 25.28666621859112], "2.87e-07": [42.12132224346651, 43.84289081634337]}; k_N [2.94, 3.24]; k_local [3.53, 4.02]
+  gross_vitells_h0_tE30_te30_m23_u05_pi0_g4: k_local 3.84 N_c0 1.92 c05 16.32 c3s 24.7 | c_crit_gv_kN [13.40, 14.06]; c_crit_gv_klocal [15.59, 17.15]; extra_klocal {"0.0027": [22.336887455518994, 23.99804521525142], "0.00135": [23.895873310051968, 25.582346674649514], "2.87e-07": [42.252131162687924, 44.18286953311194]}; k_N [2.83, 3.14]; k_local [3.60, 4.11]
+  gross_vitells_h0_tE30_te30_m23_u06_pi0: k_local 4.31 N_c0 2.44 c05 18.49 c3s 26.95 | c_crit_gv_kN [14.86, 15.53]; c_crit_gv_klocal [17.62, 19.32]; extra_klocal {"0.0027": [24.455809731626157, 26.237691990894138], "0.00135": [26.03415889446228, 27.83303574012776], "2.87e-07": [44.587595282366046, 46.562621613657484]}; k_N [3.14, 3.39]; k_local [4.06, 4.55]
+  gross_vitells_h0_tE30_te30_m23_u06_pi0_g1: k_local 3.55 N_c0 2.64 c05 16.09 c3s 24.36 | c_crit_gv_kN [14.17, 14.87]; c_crit_gv_klocal [15.44, 16.68]; extra_klocal {"0.0027": [22.11512941448884, 23.411088729138495], "0.00135": [23.657321826005674, 24.96711598457345], "2.87e-07": [41.88004234517945, 43.37752526349873]}; k_N [2.93, 3.21]; k_local [3.33, 3.74]
+  gross_vitells_h0_tE30_te30_m23_u06_pi0_g4: k_local 4.13 N_c0 2.40 c05 17.83 c3s 26.25 | c_crit_gv_kN [14.52, 15.10]; c_crit_gv_klocal [16.62, 19.01]; extra_klocal {"0.0027": [23.391205909674603, 25.914594988102213], "0.00135": [24.9566122980317, 27.509234456961185], "2.87e-07": [43.39835074003221, 46.24102828585671]}; k_N [3.06, 3.31]; k_local [3.77, 4.50]
+
+### E. D_static of the best static pair against the period
+  results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM0p5_qf0p05_xs4_g32_sobol_sp/summary_xiE_ptE.npz: q_M 0.5 q_f 0.05
+    u0=0.01 xi_rel=0.001: median D_static P/tE<=1 5.052e-05, >=30 4.328e-05, max/min over P 1.17
+    u0=0.01 xi_rel=0.00151: median D_static P/tE<=1 1.208e-04, >=30 1.023e-04, max/min over P 1.20
+    u0=0.01 xi_rel=0.00229: median D_static P/tE<=1 2.780e-04, >=30 2.267e-04, max/min over P 1.32
+    u0=0.01 xi_rel=0.00346: median D_static P/tE<=1 6.011e-04, >=30 4.740e-04, max/min over P 1.56
+    u0=0.01 xi_rel=0.00522: median D_static P/tE<=1 1.151e-03, >=30 9.317e-04, max/min over P 2.01
+    u0=0.01 xi_rel=0.0079: median D_static P/tE<=1 2.265e-03, >=30 1.911e-03, max/min over P 1.45
+    u0=0.3 xi_rel=0.001: median D_static P/tE<=1 6.740e-08, >=30 6.850e-08, max/min over P 1.10
+    u0=0.3 xi_rel=0.00151: median D_static P/tE<=1 1.543e-07, >=30 1.562e-07, max/min over P 1.10
+    u0=0.3 xi_rel=0.00229: median D_static P/tE<=1 3.534e-07, >=30 3.570e-07, max/min over P 1.11
+    u0=0.3 xi_rel=0.00346: median D_static P/tE<=1 8.104e-07, >=30 8.055e-07, max/min over P 1.11
+    u0=0.3 xi_rel=0.00522: median D_static P/tE<=1 1.862e-06, >=30 1.836e-06, max/min over P 1.12
+    u0=0.3 xi_rel=0.0079: median D_static P/tE<=1 4.288e-06, >=30 4.182e-06, max/min over P 1.14
+    u0=0.3 xi_rel=0.0119: median D_static P/tE<=1 9.916e-06, >=30 9.291e-06, max/min over P 1.17
+    u0=0.3 xi_rel=0.018: median D_static P/tE<=1 2.308e-05, >=30 2.103e-05, max/min over P 1.20
+    u0=0.3 xi_rel=0.0273: median D_static P/tE<=1 5.398e-05, >=30 4.816e-05, max/min over P 1.23
+    u0=0.3 xi_rel=0.0412: median D_static P/tE<=1 1.294e-04, >=30 1.102e-04, max/min over P 1.29
+    u0=0.3 xi_rel=0.0624: median D_static P/tE<=1 3.164e-04, >=30 2.482e-04, max/min over P 1.42
+    u0=0.3 xi_rel=0.0943: median D_static P/tE<=1 8.015e-04, >=30 5.290e-04, max/min over P 1.70
+    u0=0.3 xi_rel=0.143: median D_static P/tE<=1 2.276e-03, >=30 1.029e-03, max/min over P 2.47
+    u0=0.3 xi_rel=0.215: median D_static P/tE<=1 7.380e-03, >=30 2.191e-03, max/min over P 3.82
+    u0=1 xi_rel=0.001: median D_static P/tE<=1 7.969e-09, >=30 8.633e-09, max/min over P 1.28
+    u0=1 xi_rel=0.00151: median D_static P/tE<=1 1.822e-08, >=30 1.944e-08, max/min over P 1.26
+    u0=1 xi_rel=0.00229: median D_static P/tE<=1 4.165e-08, >=30 4.426e-08, max/min over P 1.24
+    u0=1 xi_rel=0.00346: median D_static P/tE<=1 9.524e-08, >=30 1.003e-07, max/min over P 1.29
+    u0=1 xi_rel=0.00522: median D_static P/tE<=1 2.174e-07, >=30 2.280e-07, max/min over P 1.27
+    u0=1 xi_rel=0.0079: median D_static P/tE<=1 4.985e-07, >=30 5.205e-07, max/min over P 1.29
+    u0=1 xi_rel=0.0119: median D_static P/tE<=1 1.142e-06, >=30 1.192e-06, max/min over P 1.27
+    u0=1 xi_rel=0.018: median D_static P/tE<=1 2.611e-06, >=30 2.731e-06, max/min over P 1.27
+    u0=1 xi_rel=0.0273: median D_static P/tE<=1 6.008e-06, >=30 6.178e-06, max/min over P 1.26
+    u0=1 xi_rel=0.0412: median D_static P/tE<=1 1.398e-05, >=30 1.349e-05, max/min over P 1.28
+    u0=1 xi_rel=0.0624: median D_static P/tE<=1 3.285e-05, >=30 3.035e-05, max/min over P 1.35
+    u0=1 xi_rel=0.0943: median D_static P/tE<=1 7.823e-05, >=30 6.873e-05, max/min over P 1.40
+    u0=1 xi_rel=0.143: median D_static P/tE<=1 1.904e-04, >=30 1.551e-04, max/min over P 1.58
+    u0=1 xi_rel=0.215: median D_static P/tE<=1 4.845e-04, >=30 3.354e-04, max/min over P 1.86
+    u0=1 xi_rel=0.326: median D_static P/tE<=1 1.330e-03, >=30 6.714e-04, max/min over P 2.30
+    u0=1 xi_rel=0.492: median D_static P/tE<=1 3.246e-03, >=30 1.472e-03, max/min over P 3.12
+    u0=1 xi_rel=0.744: median D_static P/tE<=1 7.035e-03, >=30 3.050e-03, max/min over P 5.30
+  results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM0p5_qf0p5_xs4_g32_sobol_sp/summary_xiE_ptE.npz: q_M 0.5 q_f 0.5
+    u0=0.01 xi_rel=0.001: median D_static P/tE<=1 2.184e-04, >=30 2.120e-04, max/min over P 1.05
+    u0=0.01 xi_rel=0.00151: median D_static P/tE<=1 4.732e-04, >=30 4.924e-04, max/min over P 1.05
+    u0=0.01 xi_rel=0.00229: median D_static P/tE<=1 1.089e-03, >=30 1.132e-03, max/min over P 1.04
+    u0=0.01 xi_rel=0.00346: median D_static P/tE<=1 2.470e-03, >=30 2.499e-03, max/min over P 1.03
+    u0=0.01 xi_rel=0.00522: median D_static P/tE<=1 5.276e-03, >=30 4.974e-03, max/min over P 1.10
+    u0=0.01 xi_rel=0.0079: median D_static P/tE<=1 1.126e-02, >=30 1.010e-02, max/min over P 1.21
+    u0=0.3 xi_rel=0.001: median D_static P/tE<=1 3.321e-07, >=30 3.326e-07, max/min over P 1.10
+    u0=0.3 xi_rel=0.00151: median D_static P/tE<=1 7.589e-07, >=30 7.585e-07, max/min over P 1.10
+    u0=0.3 xi_rel=0.00229: median D_static P/tE<=1 1.734e-06, >=30 1.731e-06, max/min over P 1.10
+    u0=0.3 xi_rel=0.00346: median D_static P/tE<=1 3.960e-06, >=30 3.949e-06, max/min over P 1.10
+    u0=0.3 xi_rel=0.00522: median D_static P/tE<=1 9.042e-06, >=30 8.985e-06, max/min over P 1.10
+    u0=0.3 xi_rel=0.0079: median D_static P/tE<=1 2.064e-05, >=30 2.037e-05, max/min over P 1.11
+    u0=0.3 xi_rel=0.0119: median D_static P/tE<=1 4.707e-05, >=30 4.611e-05, max/min over P 1.11
+    u0=0.3 xi_rel=0.018: median D_static P/tE<=1 1.072e-04, >=30 1.036e-04, max/min over P 1.12
+    u0=0.3 xi_rel=0.0273: median D_static P/tE<=1 2.440e-04, >=30 2.356e-04, max/min over P 1.12
+    u0=0.3 xi_rel=0.0412: median D_static P/tE<=1 5.651e-04, >=30 5.397e-04, max/min over P 1.12
+    u0=0.3 xi_rel=0.0624: median D_static P/tE<=1 1.252e-03, >=30 1.234e-03, max/min over P 1.12
+    u0=0.3 xi_rel=0.0943: median D_static P/tE<=1 2.700e-03, >=30 2.770e-03, max/min over P 1.21
+    u0=0.3 xi_rel=0.143: median D_static P/tE<=1 5.668e-03, >=30 5.741e-03, max/min over P 1.43
+    u0=0.3 xi_rel=0.215: median D_static P/tE<=1 1.110e-02, >=30 1.118e-02, max/min over P 1.48
+    u0=1 xi_rel=0.001: median D_static P/tE<=1 3.538e-08, >=30 4.003e-08, max/min over P 1.15
+    u0=1 xi_rel=0.00151: median D_static P/tE<=1 8.083e-08, >=30 9.148e-08, max/min over P 1.15
+    u0=1 xi_rel=0.00229: median D_static P/tE<=1 1.846e-07, >=30 2.090e-07, max/min over P 1.15
+    u0=1 xi_rel=0.00346: median D_static P/tE<=1 4.213e-07, >=30 4.776e-07, max/min over P 1.15
+    u0=1 xi_rel=0.00522: median D_static P/tE<=1 9.614e-07, >=30 1.091e-06, max/min over P 1.16
+    u0=1 xi_rel=0.0079: median D_static P/tE<=1 2.192e-06, >=30 2.492e-06, max/min over P 1.16
+    u0=1 xi_rel=0.0119: median D_static P/tE<=1 4.990e-06, >=30 5.689e-06, max/min over P 1.16
+    u0=1 xi_rel=0.018: median D_static P/tE<=1 1.134e-05, >=30 1.298e-05, max/min over P 1.17
+    u0=1 xi_rel=0.0273: median D_static P/tE<=1 2.570e-05, >=30 2.953e-05, max/min over P 1.17
+    u0=1 xi_rel=0.0412: median D_static P/tE<=1 5.848e-05, >=30 6.665e-05, max/min over P 1.18
+    u0=1 xi_rel=0.0624: median D_static P/tE<=1 1.331e-04, >=30 1.506e-04, max/min over P 1.19
+    u0=1 xi_rel=0.0943: median D_static P/tE<=1 3.010e-04, >=30 3.373e-04, max/min over P 1.21
+    u0=1 xi_rel=0.143: median D_static P/tE<=1 6.702e-04, >=30 7.668e-04, max/min over P 1.24
+    u0=1 xi_rel=0.215: median D_static P/tE<=1 1.374e-03, >=30 1.730e-03, max/min over P 1.40
+    u0=1 xi_rel=0.326: median D_static P/tE<=1 2.888e-03, >=30 3.804e-03, max/min over P 1.59
+    u0=1 xi_rel=0.492: median D_static P/tE<=1 6.023e-03, >=30 7.435e-03, max/min over P 1.71
+    u0=1 xi_rel=0.744: median D_static P/tE<=1 1.164e-02, >=30 1.620e-02, max/min over P 2.01
+  results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM0p8_qf0p3_xs4_g32_sobol_sp/summary_xiE_ptE.npz: q_M 0.8 q_f 0.3
+    u0=0.01 xi_rel=0.001: median D_static P/tE<=1 1.853e-04, >=30 1.694e-04, max/min over P 1.10
+    u0=0.01 xi_rel=0.00151: median D_static P/tE<=1 4.290e-04, >=30 3.966e-04, max/min over P 1.08
+    u0=0.01 xi_rel=0.00229: median D_static P/tE<=1 9.665e-04, >=30 8.982e-04, max/min over P 1.15
+    u0=0.01 xi_rel=0.00346: median D_static P/tE<=1 2.017e-03, >=30 1.948e-03, max/min over P 1.19
+    u0=0.01 xi_rel=0.00522: median D_static P/tE<=1 4.119e-03, >=30 3.919e-03, max/min over P 1.19
+    u0=0.01 xi_rel=0.0079: median D_static P/tE<=1 8.362e-03, >=30 7.964e-03, max/min over P 1.33
+    u0=0.3 xi_rel=0.001: median D_static P/tE<=1 2.633e-07, >=30 2.661e-07, max/min over P 1.10
+    u0=0.3 xi_rel=0.00151: median D_static P/tE<=1 6.021e-07, >=30 6.082e-07, max/min over P 1.10
+    u0=0.3 xi_rel=0.00229: median D_static P/tE<=1 1.377e-06, >=30 1.383e-06, max/min over P 1.10
+    u0=0.3 xi_rel=0.00346: median D_static P/tE<=1 3.151e-06, >=30 3.153e-06, max/min over P 1.11
+    u0=0.3 xi_rel=0.00522: median D_static P/tE<=1 7.214e-06, >=30 7.163e-06, max/min over P 1.11
+    u0=0.3 xi_rel=0.0079: median D_static P/tE<=1 1.653e-05, >=30 1.630e-05, max/min over P 1.11
+    u0=0.3 xi_rel=0.0119: median D_static P/tE<=1 3.792e-05, >=30 3.657e-05, max/min over P 1.13
+    u0=0.3 xi_rel=0.018: median D_static P/tE<=1 8.718e-05, >=30 8.235e-05, max/min over P 1.15
+    u0=0.3 xi_rel=0.0273: median D_static P/tE<=1 2.009e-04, >=30 1.883e-04, max/min over P 1.16
+    u0=0.3 xi_rel=0.0412: median D_static P/tE<=1 4.650e-04, >=30 4.324e-04, max/min over P 1.18
+    u0=0.3 xi_rel=0.0624: median D_static P/tE<=1 1.095e-03, >=30 9.873e-04, max/min over P 1.21
+    u0=0.3 xi_rel=0.0943: median D_static P/tE<=1 2.653e-03, >=30 2.174e-03, max/min over P 1.28
+    u0=0.3 xi_rel=0.143: median D_static P/tE<=1 6.330e-03, >=30 4.325e-03, max/min over P 1.63
+    u0=0.3 xi_rel=0.215: median D_static P/tE<=1 1.450e-02, >=30 9.068e-03, max/min over P 1.81
+    u0=1 xi_rel=0.001: median D_static P/tE<=1 3.112e-08, >=30 3.254e-08, max/min over P 1.28
+    u0=1 xi_rel=0.00151: median D_static P/tE<=1 7.108e-08, >=30 7.437e-08, max/min over P 1.29
+    u0=1 xi_rel=0.00229: median D_static P/tE<=1 1.623e-07, >=30 1.699e-07, max/min over P 1.30
+    u0=1 xi_rel=0.00346: median D_static P/tE<=1 3.706e-07, >=30 3.879e-07, max/min over P 1.30
+    u0=1 xi_rel=0.00522: median D_static P/tE<=1 8.454e-07, >=30 8.837e-07, max/min over P 1.30
+    u0=1 xi_rel=0.0079: median D_static P/tE<=1 1.927e-06, >=30 2.016e-06, max/min over P 1.34
+    u0=1 xi_rel=0.0119: median D_static P/tE<=1 4.385e-06, >=30 4.571e-06, max/min over P 1.32
+    u0=1 xi_rel=0.018: median D_static P/tE<=1 1.002e-05, >=30 1.042e-05, max/min over P 1.32
+    u0=1 xi_rel=0.0273: median D_static P/tE<=1 2.302e-05, >=30 2.367e-05, max/min over P 1.33
+    u0=1 xi_rel=0.0412: median D_static P/tE<=1 5.222e-05, >=30 5.325e-05, max/min over P 1.34
+    u0=1 xi_rel=0.0624: median D_static P/tE<=1 1.202e-04, >=30 1.195e-04, max/min over P 1.38
+    u0=1 xi_rel=0.0943: median D_static P/tE<=1 2.730e-04, >=30 2.698e-04, max/min over P 1.42
+    u0=1 xi_rel=0.143: median D_static P/tE<=1 6.435e-04, >=30 6.104e-04, max/min over P 1.58
+    u0=1 xi_rel=0.215: median D_static P/tE<=1 1.324e-03, >=30 1.375e-03, max/min over P 1.71
+    u0=1 xi_rel=0.326: median D_static P/tE<=1 2.537e-03, >=30 2.872e-03, max/min over P 1.97
+    u0=1 xi_rel=0.492: median D_static P/tE<=1 5.550e-03, >=30 5.827e-03, max/min over P 2.31
+    u0=1 xi_rel=0.744: median D_static P/tE<=1 1.011e-02, >=30 1.259e-02, max/min over P 2.81
+  results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM1_qf1_xs4_g32_sobol_sp/summary_xiE_ptE.npz: q_M 1 q_f 1
+    u0=0.01 xi_rel=0.001: median D_static P/tE<=1 2.393e-04, >=30 2.386e-04, max/min over P 1.01
+    u0=0.01 xi_rel=0.00151: median D_static P/tE<=1 5.480e-04, >=30 5.466e-04, max/min over P 1.01
+    u0=0.01 xi_rel=0.00229: median D_static P/tE<=1 1.289e-03, >=30 1.288e-03, max/min over P 1.00
+    u0=0.01 xi_rel=0.00346: median D_static P/tE<=1 2.855e-03, >=30 2.852e-03, max/min over P 1.00
+    u0=0.01 xi_rel=0.00522: median D_static P/tE<=1 5.939e-03, >=30 5.964e-03, max/min over P 1.01
+    u0=0.01 xi_rel=0.0079: median D_static P/tE<=1 1.185e-02, >=30 1.192e-02, max/min over P 1.01
+    u0=0.3 xi_rel=0.001: median D_static P/tE<=1 3.727e-07, >=30 3.738e-07, max/min over P 1.09
+    u0=0.3 xi_rel=0.00151: median D_static P/tE<=1 8.506e-07, >=30 8.538e-07, max/min over P 1.09
+    u0=0.3 xi_rel=0.00229: median D_static P/tE<=1 1.940e-06, >=30 1.949e-06, max/min over P 1.09
+    u0=0.3 xi_rel=0.00346: median D_static P/tE<=1 4.422e-06, >=30 4.449e-06, max/min over P 1.09
+    u0=0.3 xi_rel=0.00522: median D_static P/tE<=1 1.007e-05, >=30 1.015e-05, max/min over P 1.09
+    u0=0.3 xi_rel=0.0079: median D_static P/tE<=1 2.287e-05, >=30 2.304e-05, max/min over P 1.08
+    u0=0.3 xi_rel=0.0119: median D_static P/tE<=1 5.180e-05, >=30 5.216e-05, max/min over P 1.08
+    u0=0.3 xi_rel=0.018: median D_static P/tE<=1 1.175e-04, >=30 1.175e-04, max/min over P 1.07
+    u0=0.3 xi_rel=0.0273: median D_static P/tE<=1 2.703e-04, >=30 2.648e-04, max/min over P 1.06
+    u0=0.3 xi_rel=0.0412: median D_static P/tE<=1 6.269e-04, >=30 6.058e-04, max/min over P 1.07
+    u0=0.3 xi_rel=0.0624: median D_static P/tE<=1 1.444e-03, >=30 1.390e-03, max/min over P 1.07
+    u0=0.3 xi_rel=0.0943: median D_static P/tE<=1 3.130e-03, >=30 3.190e-03, max/min over P 1.05
+    u0=0.3 xi_rel=0.143: median D_static P/tE<=1 6.089e-03, >=30 7.040e-03, max/min over P 1.16
+    u0=0.3 xi_rel=0.215: median D_static P/tE<=1 1.268e-02, >=30 1.383e-02, max/min over P 1.23
+    u0=1 xi_rel=0.001: median D_static P/tE<=1 3.979e-08, >=30 4.503e-08, max/min over P 1.16
+    u0=1 xi_rel=0.00151: median D_static P/tE<=1 9.099e-08, >=30 1.029e-07, max/min over P 1.15
+    u0=1 xi_rel=0.00229: median D_static P/tE<=1 2.079e-07, >=30 2.351e-07, max/min over P 1.15
+    u0=1 xi_rel=0.00346: median D_static P/tE<=1 4.750e-07, >=30 5.371e-07, max/min over P 1.15
+    u0=1 xi_rel=0.00522: median D_static P/tE<=1 1.085e-06, >=30 1.227e-06, max/min over P 1.15
+    u0=1 xi_rel=0.0079: median D_static P/tE<=1 2.478e-06, >=30 2.801e-06, max/min over P 1.15
+    u0=1 xi_rel=0.0119: median D_static P/tE<=1 5.656e-06, >=30 6.391e-06, max/min over P 1.15
+    u0=1 xi_rel=0.018: median D_static P/tE<=1 1.290e-05, >=30 1.457e-05, max/min over P 1.14
+    u0=1 xi_rel=0.0273: median D_static P/tE<=1 2.940e-05, >=30 3.319e-05, max/min over P 1.14
+    u0=1 xi_rel=0.0412: median D_static P/tE<=1 6.729e-05, >=30 7.545e-05, max/min over P 1.13
+    u0=1 xi_rel=0.0624: median D_static P/tE<=1 1.549e-04, >=30 1.711e-04, max/min over P 1.12
+    u0=1 xi_rel=0.0943: median D_static P/tE<=1 3.555e-04, >=30 3.864e-04, max/min over P 1.11
+    u0=1 xi_rel=0.143: median D_static P/tE<=1 8.065e-04, >=30 8.672e-04, max/min over P 1.13
+    u0=1 xi_rel=0.215: median D_static P/tE<=1 1.715e-03, >=30 1.964e-03, max/min over P 1.20
+    u0=1 xi_rel=0.326: median D_static P/tE<=1 3.458e-03, >=30 4.424e-03, max/min over P 1.32
+    u0=1 xi_rel=0.492: median D_static P/tE<=1 6.820e-03, >=30 9.689e-03, max/min over P 1.43
+    u0=1 xi_rel=0.744: median D_static P/tE<=1 1.499e-02, >=30 1.837e-02, max/min over P 1.41
+
+### F. noisy H1 validations available
+  results/roman_lrt/sec6_h1_validation_lum_v1
+  results/roman_lrt/sec6_h1_validation_lum_v2
+  results/roman_lrt/sec6_h1_validation_v1
+  results/roman_sec6_2lum/validation_cells_q1_f1.json
+  results/roman_sec6_2lum/validation_cells_q1_f1_k_h1.json
+  results/roman_sec6_2lum/validation_cells_q1_f1_loo.json
+  results/roman_sec6_2lum/validation_cells_q1_f1_loo_k_h1.json
+  results/roman_sec6_2lum/validation_cells_q1_f1_loo_result.csv
+  results/roman_sec6_2lum/validation_cells_q1_f1_result.csv
+  results/roman_sec6_2lum/validation_cells_q1_f1_v2prof.json
+  results/roman_sec6_2lum/validation_cells_q1_f1_v2prof_k_h1.json
+  results/roman_sec6_2lum/validation_cells_q1_f1_v2prof_result.csv

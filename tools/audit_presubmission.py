@@ -113,8 +113,11 @@ for f in files:
     b = d.get("bootstrap_16_84", {})
     parts = []
     for key in sorted(b):
-        lo, hi = b[key]
-        parts.append(f"{key} [{lo:.2f}, {hi:.2f}]")
+        v = b[key]
+        if isinstance(v, (list, tuple)) and len(v) == 2 and all(isinstance(x, (int, float)) for x in v):
+            parts.append(f"{key} [{v[0]:.2f}, {v[1]:.2f}]")
+        else:
+            parts.append(f"{key} {json.dumps(v)[:160]}")
     c3 = d.get("c_crit_extra", {}).get("0.00135", {}).get("gv_klocal")
     print(f"  {Path(f).stem}: k_local {d.get('k_local', float('nan')):.2f} N_c0 "
           f"{d.get('N_c0', float('nan')):.2f} c05 {d.get('c_crit_gv_klocal', float('nan')):.2f} "

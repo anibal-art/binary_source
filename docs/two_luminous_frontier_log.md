@@ -467,3 +467,12 @@ change (< 2e-4) quoted in the manuscript.
   sec6_h1_validation_lum_v2 (runner with the luminous v1 policy, omega profiles with v2).
   Config: configs/lrt_tasks/sec6_h1_validation_lum_q0p5_f0p05_v2.json; cells:
   results/roman_sec6_2lum/validation_cells_q0p5_f0p05.json.
+- Result (2026-12-12, docs/evidence/k_h1_validation_q0p5_f0p05.txt): k_H1 fitted on the
+  (0.5, 0.05) cells is 8.86 (68%: 8.48-9.24; leave-one-out 8.68-9.00), consistent with
+  9.42 (9.05-9.78) from (1, 1). With k = 9.42 the (0.5, 0.05) cells give a 3-sigma
+  Pearson chi2 of 9.1 for 12 cells (p = 0.70); in the four cells with predicted 3-sigma
+  efficiency 0.2-0.8 the measured efficiency exceeds the prediction by 0.015 on average
+  (largest 0.075). k = 8.86 instead of 9.42 changes D_det by 1.4% (c(3 sigma) = 28-31).
+  The static-pair cells at u0 = 0.01 (c02, c04, c05) are predicted as well as the
+  orbital one (c11). The manuscript (Appendix B) reports this check in place of the 11%
+  bound and keeps k = 9.42 for the three pairs.

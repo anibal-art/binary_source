@@ -27,6 +27,8 @@ the time axis is tau = (t - t0)/tE.
 Output: figures/figures_lightcurves/u0_peak_examples.{pdf,png}; with --no-fit,
 figures/figures_lightcurves/u0_peak_examples_simulated.{pdf,png}, the same two
 simulated events without the PSPL fit (the fit and D are still printed).
+With --case K, only CASES[K] is drawn, in one column and without a panel letter
+(output stem u0_peak_example_simulated with --no-fit, u0_peak_example otherwise).
 """
 
 import sys
@@ -136,8 +138,9 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
     axT.yaxis.set_major_locator(MaxNLocator(nbins=4))
 
     D_tex = sci_tex(out["D"], sig=2).strip("$")
-    fig.text(rect_traj[0] - 0.07, rect_traj[1] + rect_traj[3] + 0.006, f"({letter})",
-             ha="left", va="bottom", fontsize=FS_PANEL)
+    if letter:
+        fig.text(rect_traj[0] - 0.07, rect_traj[1] + rect_traj[3] + 0.006, f"({letter})",
+                 ha="left", va="bottom", fontsize=FS_PANEL)
     fig.text(rect_traj[0], rect_traj[1] + rect_traj[3] + 0.006,
              rf"$u_0={case['u0']:g}$, $\xi_E={case['xiE']:g}$, $P/t_E={case['pte']:g}$"
              + ("," + "\n" + rf"$D_{{\rm BSPL-PSPL}}={D_tex}$" if show_fit else ""),
@@ -167,8 +170,11 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
 def main():
     show_fit = "--no-fit" not in sys.argv[1:]
     apply_paper_style(usetex="--no-usetex" not in sys.argv[1:])
-    outs = [compute(c) for c in CASES]
-    for c, o in zip(CASES, outs):
+    args = sys.argv[1:]
+    single = "--case" in args
+    cases = [CASES[int(args[args.index("--case") + 1])]] if single else CASES
+    outs = [compute(c) for c in cases]
+    for c, o in zip(cases, outs):
         t0f, u0f, tEf = o["best_fit"]
         print(f"u0={c['u0']:<4} xiE={c['xiE']:<5} P/tE={c['pte']:<4} | "
               f"M1={c['M1']} M2={c['M2']} tE={c['tE']:.0f} d P={o['P']:.0f} d "
@@ -181,19 +187,20 @@ def main():
     h_head, h_tr, gap, h_lc, h_xl = 0.45, 1.25, 0.06, 1.25, 0.50
     h_case = h_head + h_tr + gap + h_lc + h_xl
     h_leg = 0.55
-    n_rows = (len(CASES) + 1) // 2
+    n_rows = (len(cases) + 1) // 2
     H = n_rows * h_case + h_leg
     fig = plt.figure(figsize=(W, H))
-    colx = (0.085, 0.585)
-    w = 0.395
-    for i, (c, o) in enumerate(zip(CASES, outs)):
+    colx = (0.13,) if single else (0.085, 0.585)
+    w = 0.83 if single else 0.395
+    for i, (c, o) in enumerate(zip(cases, outs)):
         r, col = divmod(i, 2)
         y_case = H - (r + 1) * h_case                     # bottom of this case block
         y_lc = y_case + h_xl
         y_tr = y_lc + h_lc + gap
         rect_lc = [colx[col], y_lc / H, w, h_lc / H]
         rect_tr = [colx[col], y_tr / H, w, h_tr / H]
-        draw_case(fig, rect_tr, rect_lc, c, o, "abcd"[i], (-WINDOW_TE, WINDOW_TE), show_fit)
+        draw_case(fig, rect_tr, rect_lc, c, o, None if single else "abcd"[i],
+                  (-WINDOW_TE, WINDOW_TE), show_fit)
 
     handles = [Line2D([], [], color="k", lw=LW_MAIN),
                Line2D([], [], color="0.55", lw=LW_THIN),
@@ -210,7 +217,8 @@ def main():
     fig.legend(handles, labels, loc="lower center", ncol=4 if show_fit else 3,
                bbox_to_anchor=(0.5, 0.005),
                fontsize=FS_ANNOT - 1.5, handlelength=1.6, columnspacing=1.0)
-    stem = ple.OUTDIR / ("u0_peak_examples" if show_fit else "u0_peak_examples_simulated")
+    name = "u0_peak_example" if single else "u0_peak_examples"
+    stem = ple.OUTDIR / (name if show_fit else name + "_simulated")
     save_figure(fig, stem)
     plt.close(fig)
     print("saved:", stem.with_suffix(".png"))

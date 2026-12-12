@@ -1793,7 +1793,7 @@ def case_label(case, D):
             + "\n" + rf"$D_{{\rm BSPL-PSPL}}={D:.2f}$")
 
 
-def draw_lc(ax, axr, out, case, small=False):
+def draw_lc(ax, axr, out, case, small=False, ratio=""):
     tau = (out["t"] - T0_TRUE) / TE_TRUE
     ax.plot(tau, out["A"], color="black", lw=0.9 if small else 1.1, label="BSPL")
     ax.plot(tau, out["A_fit"], color="crimson", lw=0.8 if small else 1.0, ls="--",
@@ -1808,7 +1808,12 @@ def draw_lc(ax, axr, out, case, small=False):
         ax.set_ylim(top=amax * (3.0 if small else 8.0))
     else:
         ax.set_ylim(top=1.0 + (amax - 1.0) * (1.15 if small else 1.45))
-    ax.text(0.03, 0.96, case_label(case, out["D"]), transform=ax.transAxes, va="top",
+    label = case_label(case, out["D"])
+    if ratio not in ("", None):
+        r = float(ratio)
+        r_txt = f"{r:.2g}" if r < 100 else f"{r:.0f}"
+        label += "\n" + rf"$D_{{\rm orb}}/D_{{\rm static}}={r_txt}$"
+    ax.text(0.03, 0.96, label, transform=ax.transAxes, va="top",
             ha="left", fontsize=5 if small else 7.5)
 
 
@@ -2350,22 +2355,42 @@ def bias_examples():
     print(f"saved {png} {pdf}")
 
 
-def plot_gallery(ids):
+REGIME_TITLES = {"orbital": "orbital motion dominates",
+                 "static": "separation of the pair dominates",
+                 "combined": "orbital motion and separation"}
+
+
+def plot_gallery(ids, ncol=None):
+    """
+    Gallery of the chosen candidates, in the given order. With the classified CSV
+    (--classify), each row is titled by the regime of its first panel and luminous
+    panels give D_orb / D_static.
+    """
     cases = read_gallery_rows(ids)
+    regime = {}
+    if GALLERY_CLASSIFIED_CSV.exists():
+        regime = {int(r["id"]): r for r in csv.DictReader(open(GALLERY_CLASSIFIED_CSV))}
     n = len(cases)
-    ncol = 3 if n > 4 else n
+    ncol = ncol or (3 if n > 4 else n)
     nrow = int(np.ceil(n / ncol))
-    fig = plt.figure(figsize=(7.1, 2.6 * nrow))
-    outer = fig.add_gridspec(nrow, ncol, hspace=0.12, wspace=0.28, left=0.07,
-                             right=0.985, bottom=0.085, top=0.99)
+    titled = bool(regime)
+    fig = plt.figure(figsize=(7.1, (2.45 if titled else 2.6) * nrow))
+    outer = fig.add_gridspec(nrow, ncol, hspace=0.30 if titled else 0.12, wspace=0.28,
+                             left=0.07, right=0.985, bottom=0.085,
+                             top=0.965 if titled else 0.99)
     for j, c in enumerate(cases):
         out = compute_case(c)
-        print(f"ID {c['id']:5d} {c['shape']:12s} D = {out['D']:.3f}")
+        rg = regime.get(c["id"], {})
+        print(f"ID {c['id']:5d} {c['shape']:12s} D = {out['D']:.3f} "
+              f"regime {rg.get('regime', '-')} r = {rg.get('ratio', '-')}")
         inner = outer[j // ncol, j % ncol].subgridspec(2, 1, height_ratios=[3, 1],
                                                       hspace=0.06)
         ax = fig.add_subplot(inner[0])
         axr = fig.add_subplot(inner[1], sharex=ax)
-        draw_lc(ax, axr, out, c)
+        draw_lc(ax, axr, out, c, ratio=rg.get("ratio", ""))
+        if titled and j % ncol == 0:
+            ax.set_title(REGIME_TITLES.get(rg.get("regime", ""), ""), loc="left",
+                         fontsize=8, pad=3)
         ax.tick_params(labelbottom=False)
         if j // ncol < nrow - 1:
             axr.tick_params(labelbottom=False)
@@ -2391,6 +2416,8 @@ def main():
                     help="gallery candidates with 0.1 <= D <= 1 and a contact sheet")
     ap.add_argument("--gallery", type=int, nargs="+", default=None, metavar="ID",
                     help="gallery figure of the chosen candidate IDs")
+    ap.add_argument("--gallery-ncol", type=int, default=None,
+                    help="panels per row of the gallery (one regime per row)")
     ap.add_argument("--check-starts", type=int, nargs="+", default=None, metavar="ID",
                     help="PSPL fit from the truth vs a multistart grid, for gallery IDs")
     ap.add_argument("--expansion-cases", action="store_true",
@@ -2432,7 +2459,7 @@ def main():
         if args.candidates:
             gallery_candidates(args.workers)
         if args.gallery:
-            plot_gallery(args.gallery)
+            plot_gallery(args.gallery, args.gallery_ncol)
         return
     print("=" * 80)
     print("FIXED BSPL--PSPL LIGHT-CURVE EXAMPLES")

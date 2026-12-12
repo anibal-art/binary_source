@@ -5,7 +5,7 @@ one row per (q_M, q_f), one column per u0, with the maps drawn exactly as in
 plot_xiE_ptE_maps.draw_map (median D over the random orientations, crimson
 contours D = 1e-3 dashed and 1e-2 solid, grey unreachable region).
 
-Comparison with one luminous source (royal-blue dotted contours, same levels): to
+Comparison with one luminous source (royal-blue contours, same levels and line styles): to
 first order in the orbital displacement the two-source magnification equals
 that of ONE luminous source moving with the photocentre amplitude
 
@@ -156,7 +156,9 @@ def main():
             if np.isfinite(Dp).any():
                 X, Y = np.meshgrid(xi_rel, pte, indexing="ij")
                 cd = ax.contour(X, Y, np.log10(Dp), levels=np.log10(ref_levels),
-                                colors="royalblue", linewidths=LW_THIN + 0.6, linestyles=":",
+                                colors="royalblue", linewidths=LW_THIN + 0.6,
+                                linestyles=["-" if lev == base.D_LEVELS[-1] else "--"
+                                            for lev in ref_levels],
                                 zorder=11)
                 avoid = [seg for lev in cd.allsegs for seg in lev if len(seg) > 1]
                 good = (Dmed[k] >= D_FLOOR) & (Dp >= D_FLOOR)
@@ -220,7 +222,7 @@ def main():
                     va="top", color="white", fontsize=FS_ANNOT, zorder=30)
     base.right_colorbar(fig, cax, pcm, D_LABEL)
     handles = [Line2D([], [], color="crimson", lw=1.2),
-               Line2D([], [], color="royalblue", lw=1.5, ls=":")]
+               Line2D([], [], color="royalblue", lw=1.2)]
     labels = ["two luminous sources",
               r"one luminous source at $\xi_E=|B-\eta|\,\xi_{\rm rel}$"]
     if frontier:

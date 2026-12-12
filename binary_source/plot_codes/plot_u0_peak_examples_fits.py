@@ -24,7 +24,9 @@ plot_lightcurve_examples.build_binary_source_state. Each case is one
 physical system (masses, tE, rEhat in CASES) that gives the required xi_E;
 the time axis is tau = (t - t0)/tE.
 
-Output: figures/figures_lightcurves/u0_peak_examples.{pdf,png}
+Output: figures/figures_lightcurves/u0_peak_examples.{pdf,png}; with --no-fit,
+figures/figures_lightcurves/u0_peak_examples_simulated.{pdf,png}, the same two
+simulated events without the PSPL fit (the fit and D are still printed).
 """
 
 import sys
@@ -104,7 +106,7 @@ def compute(case):
                 vratio=2 * np.pi * case["xiE"] / case["pte"])
 
 
-def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim):
+def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
     axA = fig.add_axes(rect_lc)
     axT = fig.add_axes(rect_traj, sharex=axA)
 
@@ -119,13 +121,14 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim):
     axT.axvline(0.0, color="0.85", lw=0.5, zorder=0)
     axT.plot(s2t, s2b, color="0.55", lw=LW_THIN, zorder=2)
     #axT.plot(pt, pb, color=C_BLUE, lw=LW_THIN, ls=":", zorder=3)
-    axT.plot(ft, fb, color=C_VERMILION, lw=LW_MAIN, ls="--", zorder=4)
+    if show_fit:
+        axT.plot(ft, fb, color=C_VERMILION, lw=LW_MAIN, ls="--", zorder=4)
     axT.plot(s1t, s1b, color="k", lw=LW_MAIN, zorder=5)
     k0, km = out["k0"], out["kmin"]
     axT.plot(s1t[k0], s1b[k0], "o", ms=4, mfc="white", mec="k", zorder=6)
     axT.plot(s1t[km], s1b[km], "o", ms=4, mfc="k", mec="k", zorder=6)
     axT.plot([0.0], [0.0], marker="+", ms=7, mew=1.1, color="k", ls="none", zorder=7)
-    ys = np.concatenate([s1b, pb, fb, [0.0]])
+    ys = np.concatenate([s1b, pb, fb if show_fit else s2b, [0.0]])
     pad = 0.12 * (ys.max() - ys.min())
     axT.set_ylim(ys.min() - pad, ys.max() + pad)
     axT.set_ylabel(r"$\beta$")
@@ -136,19 +139,19 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim):
     fig.text(rect_traj[0] - 0.07, rect_traj[1] + rect_traj[3] + 0.006, f"({letter})",
              ha="left", va="bottom", fontsize=FS_PANEL)
     fig.text(rect_traj[0], rect_traj[1] + rect_traj[3] + 0.006,
-             rf"$u_0={case['u0']:g}$, $\xi_E={case['xiE']:g}$, $P/t_E={case['pte']:g}$, "
-             "\n"
-             rf"$D_{{\rm BSPL-PSPL}}={D_tex}$",
+             rf"$u_0={case['u0']:g}$, $\xi_E={case['xiE']:g}$, $P/t_E={case['pte']:g}$"
+             + ("," + "\n" + rf"$D_{{\rm BSPL-PSPL}}={D_tex}$" if show_fit else ""),
              ha="left", va="bottom", fontsize=FS_ANNOT)
 
     # ---------------- light curve -------------------------------------------
     tau = out["tau"]
     axA.plot(tau, out["A"], color="k", lw=LW_MAIN, zorder=3)
-    axA.plot(tau, out["A_fit"], color=C_VERMILION, lw=LW_MAIN, ls="--", zorder=4)
+    if show_fit:
+        axA.plot(tau, out["A_fit"], color=C_VERMILION, lw=LW_MAIN, ls="--", zorder=4)
     Au0 = pspl_A(case["u0"])
     #axA.axhline(Au0, color=C_BLUE, lw=LW_THIN, ls=":", zorder=2)
     axA.set_yscale("log")
-    axA.set_ylim(0.9, max(out["Amax"], Au0, np.max(out["A_fit"])) * 1.8)
+    axA.set_ylim(0.9, max(out["Amax"], Au0, np.max(out["A_fit"]) if show_fit else 1.0) * 1.8)
     axA.yaxis.set_minor_formatter(NullFormatter())
     axA.text(0.03, 0.95, rf"$A_{{\max}}={out['Amax']:.3g}$" + "\n"
              + "\n" + rf"$u_{{\min}}={out['umin']:.2g}$",
@@ -162,6 +165,7 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim):
 
 
 def main():
+    show_fit = "--no-fit" not in sys.argv[1:]
     apply_paper_style()
     outs = [compute(c) for c in CASES]
     for c, o in zip(CASES, outs):
@@ -189,7 +193,7 @@ def main():
         y_tr = y_lc + h_lc + gap
         rect_lc = [colx[col], y_lc / H, w, h_lc / H]
         rect_tr = [colx[col], y_tr / H, w, h_tr / H]
-        draw_case(fig, rect_tr, rect_lc, c, o, "abcd"[i], (-WINDOW_TE, WINDOW_TE))
+        draw_case(fig, rect_tr, rect_lc, c, o, "abcd"[i], (-WINDOW_TE, WINDOW_TE), show_fit)
 
     handles = [Line2D([], [], color="k", lw=LW_MAIN),
                Line2D([], [], color="0.55", lw=LW_THIN),
@@ -201,9 +205,12 @@ def main():
     labels = ["luminous source (BSPL)", "dark companion", "best-fitting PSPL",
               r"luminous source at $t_0$",
               "closest approach", "lens"]
-    fig.legend(handles, labels, loc="lower center", ncol=4, bbox_to_anchor=(0.5, 0.005),
+    if not show_fit:
+        del handles[2], labels[2]
+    fig.legend(handles, labels, loc="lower center", ncol=4 if show_fit else 3,
+               bbox_to_anchor=(0.5, 0.005),
                fontsize=FS_ANNOT - 1.5, handlelength=1.6, columnspacing=1.0)
-    stem = ple.OUTDIR / "u0_peak_examples"
+    stem = ple.OUTDIR / ("u0_peak_examples" if show_fit else "u0_peak_examples_simulated")
     save_figure(fig, stem)
     plt.close(fig)
     print("saved:", stem.with_suffix(".png"))

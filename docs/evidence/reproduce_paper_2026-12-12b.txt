@@ -1,0 +1,10 @@
+== Fig. 1: one simulated light curve (no PSPL fit)
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+u0=0.3  xiE=0.3   P/tE=1.5  | M1=1.0 M2=1.4 tE=150 d P=225 d rEhat=1.88 AU | u_min=0.054 A_max=18.41 A(u0)=3.445 | v_orb/v_rel=1.26 | best PSPL t0=58.28 u0=0.06114 tE=125.7 | D=0.61
+saved: /export/storage3/rubin/microlensing/romanrubin/binary_source/figures/figures_lightcurves/u0_peak_example_simulated.png
+== Fig. 2: BSPL gallery

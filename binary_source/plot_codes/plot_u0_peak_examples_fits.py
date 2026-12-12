@@ -166,7 +166,7 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
 
 def main():
     show_fit = "--no-fit" not in sys.argv[1:]
-    apply_paper_style()
+    apply_paper_style(usetex="--no-usetex" not in sys.argv[1:])
     outs = [compute(c) for c in CASES]
     for c, o in zip(CASES, outs):
         t0f, u0f, tEf = o["best_fit"]

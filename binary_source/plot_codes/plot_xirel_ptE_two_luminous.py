@@ -5,7 +5,7 @@ one row per (q_M, q_f), one column per u0, with the maps drawn exactly as in
 plot_xiE_ptE_maps.draw_map (median D over the random orientations, crimson
 contours D = 1e-3 dashed and 1e-2 solid, grey unreachable region).
 
-Comparison with one luminous source (white dotted contours, same levels): to
+Comparison with one luminous source (pink dotted contours, same levels): to
 first order in the orbital displacement the two-source magnification equals
 that of ONE luminous source moving with the photocentre amplitude
 
@@ -13,7 +13,7 @@ that of ONE luminous source moving with the photocentre amplitude
 
 so the prediction is D_one(xi_E = xi_ph, P/tE), interpolated in log xi_E from
 the one-luminous summary (same u0 and P/tE grid). On q_f = q_M the prediction
-is zero and no white contour is drawn. The console prints, per panel, the
+is zero and no pink contour is drawn. The console prints, per panel, the
 median |log10 D - log10 D_pred| over the cells where both are >= 1e-4.
 
 Inputs : summaries of scan_xiE_ptE.py --qM --qf (one per row, in row order)
@@ -44,7 +44,7 @@ import matplotlib.patheffects as pe
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paper_style import (apply_paper_style, fig_width, panel_label, save_figure,  # noqa: E402
-                         D_LABEL, FS_ANNOT, LW_THIN, C_VERMILION)
+                         D_LABEL, FS_ANNOT, LW_THIN, C_VERMILION, C_PURPLE)
 import plot_xiE_ptE_maps as base  # noqa: E402
 
 D_FLOOR = 1e-4          # cells used in the printed comparison
@@ -156,7 +156,7 @@ def main():
             if np.isfinite(Dp).any():
                 X, Y = np.meshgrid(xi_rel, pte, indexing="ij")
                 cd = ax.contour(X, Y, np.log10(Dp), levels=np.log10(ref_levels),
-                                colors="white", linewidths=LW_THIN + 0.3, linestyles=":",
+                                colors=C_PURPLE, linewidths=LW_THIN + 0.6, linestyles=":",
                                 zorder=11)
                 avoid = [seg for lev in cd.allsegs for seg in lev if len(seg) > 1]
                 good = (Dmed[k] >= D_FLOOR) & (Dp >= D_FLOOR)
@@ -220,8 +220,7 @@ def main():
                     va="top", color="white", fontsize=FS_ANNOT, zorder=30)
     base.right_colorbar(fig, cax, pcm, D_LABEL)
     handles = [Line2D([], [], color="crimson", lw=1.2),
-               Line2D([], [], color="white", lw=1.2, ls=":",
-                      path_effects=[pe.withStroke(linewidth=2.4, foreground="0.25")])]
+               Line2D([], [], color=C_PURPLE, lw=1.5, ls=":")]
     labels = ["two luminous sources",
               r"one luminous source at $\xi_E=|B-\eta|\,\xi_{\rm rel}$"]
     if frontier:

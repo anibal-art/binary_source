@@ -1700,8 +1700,77 @@ def gallery_candidates(workers):
     contact_sheet(keep)
 
 
-def read_gallery_rows(ids):
-    rows = {int(r["id"]): r for r in csv.DictReader(open(GALLERY_CSV))}
+def static_split(out, q_flux):
+    """
+    D_orb and D_static of a computed luminous case (Section 6): the best static
+    configuration of the true pair fitted to the BSPL light curve (D_orb), and the
+    best PSPL fitted to that static pair (D_static), with the functions of
+    degeneracy_fit used for the maps.
+    """
+    from degeneracy_fit import (frozen_static_pair, fit_static_pair, compute_D_metric,
+                                intrinsic_magnification_objective, pspl_magnification)
+    t_ = out["t"]
+    x_fr, s_sep = frozen_static_pair(t_, T0_TRUE, TE_TRUE, out["source1_x"],
+                                     out["source1_y"], out["source2_x"], out["source2_y"])
+    x_sp, A_sp = fit_static_pair(t_, out["A"], x_fr, s_sep, q_flux)
+    r_sp = so.minimize(intrinsic_magnification_objective, x0=x_sp[:3], args=(t_, A_sp),
+                       method="Nelder-Mead",
+                       options=dict(maxiter=20000, xatol=1e-10, fatol=1e-12))
+    A_sp_fit = pspl_magnification(t_, *r_sp.x)
+    D_static = compute_D_metric(t_, A_sp, A_sp_fit)
+    D_orb = compute_D_metric(t_, out["A"], A_sp)
+    return float(D_orb), float(D_static), A_sp, A_sp_fit
+
+
+# Regime of a gallery candidate from r = D_orb / D_static (dark companion: orbital).
+REGIME_ORBITAL_MIN, REGIME_STATIC_MAX = 2.0, 0.5
+GALLERY_CLASSIFIED_CSV = OUTDIR / "gallery_candidates_classified.csv"
+
+
+def classify_one(row):
+    case = read_gallery_rows([row["id"]], rows={int(row["id"]): row})[0]
+    if case["q_flux"] == 0.0:
+        return {**row, "D_orb": "", "D_static": "", "ratio": "", "regime": "orbital"}
+    try:
+        out = compute_case(case, n_points=GALLERY_N_POINTS)
+        D_orb, D_static, _, _ = static_split(out, case["q_flux"])
+    except Exception as exc:
+        return {**row, "D_orb": "", "D_static": "", "ratio": "", "regime": "error " + repr(exc)[:80]}
+    r = D_orb / D_static if D_static > 0 else np.inf
+    regime = ("orbital" if r > REGIME_ORBITAL_MIN else
+              "static" if r < REGIME_STATIC_MAX else "combined")
+    return {**row, "D_orb": D_orb, "D_static": D_static, "ratio": r, "regime": regime}
+
+
+def classify_gallery(workers):
+    """Regime of every gallery candidate; writes GALLERY_CLASSIFIED_CSV and a summary."""
+    rows = list(csv.DictReader(open(GALLERY_CSV)))
+    print(f"classifying {len(rows)} candidates of {GALLERY_CSV}, {workers} workers", flush=True)
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        out = list(ex.map(classify_one, rows, chunksize=4))
+    cols = list(rows[0].keys()) + ["D_orb", "D_static", "ratio", "regime"]
+    with open(GALLERY_CLASSIFIED_CSV, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(out)
+    print(f"wrote {GALLERY_CLASSIFIED_CSV}")
+    by = {}
+    for r in out:
+        by.setdefault((r["regime"], r["q_mass"], r["q_flux"], r["shape"]), []).append(r)
+    print("regime | (q_M, q_f) | shape | n | candidates (id u0 xi P/tE D r)")
+    for key in sorted(by):
+        rr = sorted(by[key], key=lambda r: -float(r["D"]))
+        ex_ = "; ".join(
+            f"{r['id']} {float(r['u0_true']):g} {float(r['xi_rel'] or r['xi_E']):g} "
+            f"{float(r['P_days']) / TE_TRUE:g} {float(r['D']):.2f} "
+            + (f"{float(r['ratio']):.2g}" if r["ratio"] != "" else "-")
+            for r in rr[:6])
+        print(f"{key[0]:8s} | ({float(key[1]):g}, {float(key[2]):g}) | {key[3]:11s} | {len(rr):3d} | {ex_}")
+
+
+def read_gallery_rows(ids, rows=None):
+    if rows is None:
+        rows = {int(r["id"]): r for r in csv.DictReader(open(GALLERY_CSV))}
     out = []
     for i in ids:
         r = rows[int(i)]
@@ -2078,15 +2147,8 @@ def expansion_cases_figure():
         out = centroid_case(c, EXPANSION_CASES_XI)
         res = out["A"] - out["A_fit"]
         t_ = out["t"]
-        x_fr, s_sep = frozen_static_pair(t_, T0_TRUE, TE_TRUE, out["source1_x"],
-                                         out["source1_y"], out["source2_x"], out["source2_y"])
-        x_sp, A_sp = fit_static_pair(t_, out["A"], x_fr, s_sep, qf)
-        r_sp = so.minimize(intrinsic_magnification_objective, x0=x_sp[:3], args=(t_, A_sp),
-                           method="Nelder-Mead",
-                           options=dict(maxiter=20000, xatol=1e-10, fatol=1e-12))
-        res_st = A_sp - pspl_magnification(t_, *r_sp.x)
-        D_st = compute_D_metric(t_, A_sp, A_sp - res_st)
-        D_orb = compute_D_metric(t_, out["A"], A_sp)
+        D_orb, D_st, A_sp, A_sp_fit = static_split(out, qf)
+        res_st = A_sp - A_sp_fit
         tau = (out["t"] - T0_TRUE) / TE_TRUE
         # tracks in (tau, beta): pyLIMA returns the sources as minus the lens track,
         # source_x = -tau_i and source_y = -beta_i (alpha = 0), so both are negated
@@ -2339,8 +2401,13 @@ def main():
                     help="light-centroid examples for two luminous sources (Section 5)")
     ap.add_argument("--bias-examples", action="store_true",
                     help="physical systems with D < 1e-2 and a biased tE (Fig. 3 comments)")
+    ap.add_argument("--classify", action="store_true",
+                    help="regime of the gallery candidates from D_orb / D_static (Section 6)")
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
+    if args.classify:
+        classify_gallery(args.workers)
+        return
     if args.expansion_cases:
         set_paper_style()
         expansion_cases_figure()

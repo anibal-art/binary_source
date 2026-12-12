@@ -11,6 +11,11 @@
 #   ./reproduce_paper.sh check      only list the manifest files present / missing
 #   PY=/path/to/python QMQF=<summary_qM_qf.npz> GALLERY_IDS="id1 ... id6" ./reproduce_paper.sh
 #
+# Figs. 1 and 2 read the light curves and PSPL fits stored in
+# results/lightcurve_figures/, written once by
+#   $PY binary_source/plot_codes/plot_u0_peak_examples_fits.py --compute --case 1 --no-fit --no-usetex
+#   $PY binary_source/plot_codes/plot_lightcurve_examples.py --gallery-compute <IDs> --workers 6
+#
 # Output: figures/release/ (and figures/figures_lightcurves/ for Fig. 2).
 # All figures use mathtext fonts (--no-usetex), as in the manuscript.
 # =============================================================================

@@ -1619,6 +1619,39 @@ GALLERY_ORIENT = [(th, ph, la) for th in SEARCH_THETA for ph in SEARCH_PHI0
 GALLERY_PAIRS = [(Q_MASS, 0.0), (0.5, 0.05), (1.0, 1.0)]        # (q_M, q_f)
 GALLERY_N_POINTS = 2000
 GALLERY_CSV = OUTDIR / "gallery_candidates.csv"
+# Stored light curves and PSPL fits of the gallery (written by --gallery-compute,
+# read by --gallery); the plot does not simulate or fit.
+FIGDATA = REPO / "results" / "lightcurve_figures"
+GALLERY_KEYS = ("t", "A", "A_fit", "D", "best_fit")
+
+
+def gallery_case_path(i):
+    return FIGDATA / f"gallery_{int(i)}.npz"
+
+
+def _gallery_compute_one(c):
+    out = compute_case(c)
+    np.savez(gallery_case_path(c["id"]), **{k: np.asarray(out[k]) for k in GALLERY_KEYS})
+    return c["id"], float(out["D"])
+
+
+def gallery_compute(ids, workers):
+    """Simulate and fit the gallery cases once (N_POINTS epochs) and store them."""
+    FIGDATA.mkdir(parents=True, exist_ok=True)
+    cases = read_gallery_rows(ids)
+    with ProcessPoolExecutor(max_workers=min(workers, len(cases))) as ex:
+        for i, D in ex.map(_gallery_compute_one, cases):
+            print(f"ID {i:5d} D = {D:.4f} -> {gallery_case_path(i)}", flush=True)
+
+
+def load_gallery_case(i):
+    path = gallery_case_path(i)
+    if not path.exists():
+        raise SystemExit(f"{path} missing: run --gallery-compute {i} first")
+    with np.load(path) as z:
+        out = {k: z[k] for k in GALLERY_KEYS}
+    out["D"] = float(out["D"])
+    return out
 
 
 def gallery_grid():
@@ -2388,7 +2421,7 @@ def plot_gallery(ids, ncol=None):
                              left=0.07, right=0.985, bottom=0.085,
                              top=0.965 if titled else 0.99)
     for j, c in enumerate(cases):
-        out = compute_case(c)
+        out = load_gallery_case(c["id"])
         rg = regime.get(c["id"], {})
         print(f"ID {c['id']:5d} {c['shape']:12s} D = {out['D']:.3f} "
               f"regime {rg.get('regime', '-')} r = {rg.get('ratio', '-')}")
@@ -2425,6 +2458,9 @@ def main():
                     help="gallery candidates with 0.1 <= D <= 1 and a contact sheet")
     ap.add_argument("--gallery", type=int, nargs="+", default=None, metavar="ID",
                     help="gallery figure of the chosen candidate IDs")
+    ap.add_argument("--gallery-compute", type=int, nargs="+", default=None, metavar="ID",
+                    help="simulate and fit the gallery cases and store them in "
+                         "results/lightcurve_figures/")
     ap.add_argument("--gallery-ncol", type=int, default=None,
                     help="panels per row of the gallery (one regime per row)")
     ap.add_argument("--check-starts", type=int, nargs="+", default=None, metavar="ID",
@@ -2462,6 +2498,9 @@ def main():
         return
     if args.check_starts:
         check_starts(args.check_starts, args.workers)
+        return
+    if args.gallery_compute:
+        gallery_compute(args.gallery_compute, args.workers)
         return
     if args.candidates or args.gallery:
         set_paper_style()

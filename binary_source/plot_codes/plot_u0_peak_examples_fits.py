@@ -29,6 +29,10 @@ figures/figures_lightcurves/u0_peak_examples_simulated.{pdf,png}, the same two
 simulated events without the PSPL fit (the fit and D are still printed).
 With --case K, only CASES[K] is drawn, in one column and without a panel letter
 (output stem u0_peak_example_simulated with --no-fit, u0_peak_example otherwise).
+
+--compute simulates and fits the cases and stores them in
+results/lightcurve_figures/u0_peak_case{K}.npz; without it the script only reads
+those files and draws the figure.
 """
 
 import sys
@@ -108,6 +112,29 @@ def compute(case):
                 vratio=2 * np.pi * case["xiE"] / case["pte"])
 
 
+def case_path(k):
+    return ple.FIGDATA / f"u0_peak_case{k}.npz"
+
+
+def store(k, out):
+    ple.FIGDATA.mkdir(parents=True, exist_ok=True)
+    np.savez(case_path(k), **{key: np.asarray(v) for key, v in out.items()})
+    print("stored:", case_path(k))
+
+
+def load(k):
+    path = case_path(k)
+    if not path.exists():
+        raise SystemExit(f"{path} missing: run with --compute first")
+    with np.load(path) as z:
+        out = {key: z[key] for key in z.files}
+    for key in ("k0", "kmin"):
+        out[key] = int(out[key])
+    for key in ("D", "umin", "Amax", "rehat", "P", "vratio"):
+        out[key] = float(out[key])
+    return out
+
+
 def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
     axA = fig.add_axes(rect_lc)
     axT = fig.add_axes(rect_traj, sharex=axA)
@@ -172,8 +199,12 @@ def main():
     apply_paper_style(usetex="--no-usetex" not in sys.argv[1:])
     args = sys.argv[1:]
     single = "--case" in args
-    cases = [CASES[int(args[args.index("--case") + 1])]] if single else CASES
-    outs = [compute(c) for c in cases]
+    ks = [int(args[args.index("--case") + 1])] if single else list(range(len(CASES)))
+    cases = [CASES[k] for k in ks]
+    if "--compute" in args:
+        for k, c in zip(ks, cases):
+            store(k, compute(c))
+    outs = [load(k) for k in ks]
     for c, o in zip(cases, outs):
         t0f, u0f, tEf = o["best_fit"]
         print(f"u0={c['u0']:<4} xiE={c['xiE']:<5} P/tE={c['pte']:<4} | "

@@ -155,7 +155,7 @@ def write_mplstyle(path):
 D_CMAP = "viridis"
 D_VMIN = 1e-5
 D_VMAX = 1e0
-D_LABEL = r"$D_{\rm BSPL-PSPL}$"
+D_LABEL = r"$\mathcal{D}$"
 
 BIAS_CMAP = "RdBu_r"
 CHI2_CMAP = "cividis"

@@ -235,7 +235,7 @@ def droman_figure(d, summaries, ib, outdir, tex, primary, bias_thr=0.01):
                (Patch(facecolor=plt.get_cmap(D_CMAP)(0.4), edgecolor="w", linewidth=0.0,
                       hatch="\\\\\\\\"),
                 Patch(facecolor="none", edgecolor="k", linewidth=0.8))]
-    names = [r"$\varepsilon=0.5$ ($3\sigma$)", r"$D_{\rm BSPL-PSPL}=10^{-3}$",
+    names = [r"$\varepsilon=0.5$ ($3\sigma$)", r"$\mathcal{D}=10^{-3}$",
              r"$\varepsilon<0.5$, $|\Delta t_E|/t_E\geq1\%$"]
     lax.legend(handles, names, loc="center", ncol=3, frameon=False,
                handlelength=1.8, handleheight=1.2, columnspacing=1.5)
@@ -345,11 +345,11 @@ def pairs_figure(pairs, outdir, tex, primary, background):
                Line2D([], [], color="crimson", lw=1.2, ls="--"),
                Line2D([], [], color="crimson", lw=1.2)]
     names = [r"$\varepsilon=0.5$", r"$\varepsilon=0.9$",
-             r"$D_{\rm BSPL-PSPL}=10^{-3}$", r"$D_{\rm BSPL-PSPL}=10^{-2}$"]
+             r"$\mathcal{D}=10^{-3}$", r"$\mathcal{D}=10^{-2}$"]
     lax.legend(handles, names, loc="center", ncol=4, frameon=False, handlelength=1.8,
                columnspacing=1.2,
                title=f"Roman GBTDS, F146 = {float(rows[0][2]['F146'][0]):g}, {lev_short}")
-    label = {"D": r"$D_{\rm BSPL-PSPL}$ (intrinsic, median over orientations)",
+    label = {"D": r"$\mathcal{D}$ (intrinsic, median over orientations)",
              "power": "Detection efficiency, mean over orientations",
              "fap": r"False-alarm probability of the median $T$ under $H_1$"}[background]
     fig.colorbar(pcm, ax=list(axes.ravel()), shrink=0.9, label=label)

@@ -23,8 +23,8 @@ OUT=figures/release
 ONE=results/final_52468b04987a/xiE_ptE_maps_u0_0p01_0p3_1_refine2/summary_xiE_ptE.npz
 TWO=results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2
 S=summary_xiE_ptE.npz
-QMQF="${QMQF:-}"                 # Fig. 7: summary_qM_qf.npz of the (q_M, q_f) scan, 24 orientations
-GALLERY_IDS="${GALLERY_IDS:-}"   # Fig. 2: IDs of figures/figures_lightcurves/gallery_candidates.csv
+QMQF="${QMQF:-results/final_822fc3b6ad03/qmass_qflux_tE30_n60_geo24/summary_qM_qf.npz}"   # Fig. 7
+GALLERY_IDS="${GALLERY_IDS:-1057 3272 4193 3789 3837 4715}"   # Fig. 2: two per regime (orbital, static, both)
 
 check() {
     local missing=0
@@ -37,11 +37,14 @@ check() {
 
 if [[ "${1:-}" == "check" ]]; then check; exit $?; fi
 
-echo "== Fig. 1: no generating script in the repository (figures/figures_lightcurves/u0_peak_examples.png)"
+echo "== Fig. 1: one simulated light curve (no PSPL fit)"
+$PY binary_source/plot_codes/plot_u0_peak_examples_fits.py --no-fit --no-usetex --case 1
+cp figures/figures_lightcurves/u0_peak_example_simulated.{png,pdf} $OUT/
 
 echo "== Fig. 2: BSPL gallery"
 if [[ -n "$GALLERY_IDS" ]]; then
-    $PY binary_source/plot_codes/plot_lightcurve_examples.py --gallery $GALLERY_IDS
+    $PY binary_source/plot_codes/plot_lightcurve_examples.py --gallery $GALLERY_IDS --gallery-ncol 2
+    cp figures/figures_lightcurves/bspl_gallery.{png,pdf} $OUT/
 else
     echo "   skipped: set GALLERY_IDS"
 fi

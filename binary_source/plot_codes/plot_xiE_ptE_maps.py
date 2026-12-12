@@ -613,14 +613,14 @@ def frontier_diagnostic(path, outdir, u0=0.3, xi_show=(0.002, 0.01, 0.06, 0.3)):
                     mfc="white", mec=col, mew=0.8, zorder=5)
     ax.set_xscale("log"); ax.set_yscale("log")
     ax.set_xlabel(r"$P/t_E$")
-    ax.set_ylabel(r"$D$")
+    ax.set_ylabel(r"$\mathcal{D}$")
     ax.set_title(rf"$(q_M,q_f)=({qm:g},{qf:g})$, $u_0={S['u0'][k]:g}$",
                  fontsize=FS_ANNOT - 1)
     ax.tick_params(which="both", direction="in", top=True, right=True)
     h, l = ax.get_legend_handles_labels()
     h += [plt.Line2D([], [], color="0.3", lw=LW_MAIN),
           plt.Line2D([], [], color="0.3", lw=LW_MAIN, ls="--")]
-    l += [r"$D_{\rm orb}$", r"$D_{\rm static}$"]
+    l += [r"$\mathcal{D}_{\rm orb}$", r"$\mathcal{D}_{\rm static}$"]
     ax.legend(h, l, fontsize=FS_ANNOT - 2.5, frameon=False, loc="lower left")
     fig.tight_layout()
     stem = os.path.join(outdir, f"frontier_diagnostic_qM{qm:g}_qf{qf:g}_u0_{S['u0'][k]:g}"
@@ -655,7 +655,7 @@ def crossover_diagnostic(rows, outdir, xi_show=(0.003, 0.01, 0.03, 0.1)):
         ax.set_xscale("log"); ax.set_yscale("log")
         ax.set_xlabel(r"$P/t_E$")
         if r == 0:
-            ax.set_ylabel(r"$D_{\rm BSPL-PSPL}$")
+            ax.set_ylabel(r"$\mathcal{D}$")
         ax.set_title(rf"$(q_M,q_f)=({qm:g},{qf:g})$, $u_0={u0k:g}$", fontsize=FS_ANNOT - 1)
         ax.tick_params(which="both", direction="in", top=True, right=True)
         ax.legend(fontsize=FS_ANNOT - 2.5, frameon=False, loc="lower left")
@@ -833,14 +833,14 @@ def terms_figure(dark_path, pair_paths, u0, outdir, d_threshold=TERMS_D_THRESHOL
                    rf"limit of the expansion (estimated error $={eps:g}$)"]
     if shade:
         handles += [Line2D([], [], color="0.4", lw=LW_MAIN, ls=":")]
-        labels += [r"$D=D_{\rm thr}$ (Roman detection threshold)"]
+        labels += [r"$\mathcal{D}=\mathcal{D}_{\rm det}$ (Roman detection threshold)"]
     fig.legend(handles, labels,
                loc="upper center", ncol=2, frameon=False, fontsize=FS_ANNOT - 2,
                bbox_to_anchor=(0.53, 1.0), handlelength=1.6, columnspacing=1.5)
     note = rf"$u_0={rows[0][4]:g}$"
     if shade:
         m, e = f"{d_threshold:.1e}".split("e")
-        note += rf", $D_{{\rm thr}}={float(m):g}\times10^{{{int(e)}}}$"
+        note += rf", $\mathcal{{D}}_{{\rm det}}={float(m):g}\times10^{{{int(e)}}}$"
     fig.text(0.985, 1.0 - ((0.80 if shade else 0.60) / height), note,
              ha="right", va="bottom", fontsize=FS_ANNOT - 1.5)
     print("saved:", *crossover_diagnostic(rows, outdir))

@@ -224,7 +224,7 @@ def main():
         handles.append(Line2D([], [], color="k", lw=1.5, marker="o" if full else None,
                               ms=2.6,
                               path_effects=[pe.withStroke(linewidth=3.2, foreground="white")]))
-        labels.append(r"$P_*$: $D_{\rm orb}=D_{\rm static}$")
+        labels.append(r"$P_*$: $\mathcal{D}_{\rm orb}=\mathcal{D}_{\rm static}$")
         if not minimal:
             handles.append(Line2D([], [], color="k", lw=0.7, ls=(0, (3, 2))))
             labels.append(r"$P_*$, 16th and 84th percentiles")

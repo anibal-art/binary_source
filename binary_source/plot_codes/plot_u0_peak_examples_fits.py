@@ -143,7 +143,7 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
                  ha="left", va="bottom", fontsize=FS_PANEL)
     fig.text(rect_traj[0], rect_traj[1] + rect_traj[3] + 0.006,
              rf"$u_0={case['u0']:g}$, $\xi_E={case['xiE']:g}$, $P/t_E={case['pte']:g}$"
-             + ("," + "\n" + rf"$D_{{\rm BSPL-PSPL}}={D_tex}$" if show_fit else ""),
+             + ("," + "\n" + rf"$\mathcal{{D}}={D_tex}$" if show_fit else ""),
              ha="left", va="bottom", fontsize=FS_ANNOT)
 
     # ---------------- light curve -------------------------------------------

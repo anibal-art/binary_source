@@ -1452,7 +1452,7 @@ def plot_case(case, out):
             rf"$P/t_E={case['P_days'] / TE_TRUE:g}$, "
             rf"$u_0={out['u0_true']:g}$"
             "\n"
-            rf"$D_{{\rm BSPL-PSPL}}={D_tex}$"
+            rf"$\mathcal{{D}}={D_tex}$"
         ),
         ha="left",
         va="top",
@@ -1790,7 +1790,7 @@ def case_label(case, D):
     lum = ("\n" + rf"$q_M={case['q_mass']:g}$, $q_f={case['q_flux']:g}$"
            if case["q_flux"] > 0 else "")
     return (rf"$u_0={case['u0_true']:g}$, {xi}, $P/t_E={case['P_days'] / TE_TRUE:g}$" + lum
-            + "\n" + rf"$D_{{\rm BSPL-PSPL}}={D:.2f}$")
+            + "\n" + rf"$\mathcal{{D}}={D:.2f}$")
 
 
 def draw_lc(ax, axr, out, case, small=False, ratio=""):
@@ -1812,7 +1812,7 @@ def draw_lc(ax, axr, out, case, small=False, ratio=""):
     if ratio not in ("", None):
         r = float(ratio)
         r_txt = f"{r:.2g}" if r < 100 else f"{r:.0f}"
-        label += "\n" + rf"$D_{{\rm orb}}/D_{{\rm static}}={r_txt}$"
+        label += "\n" + rf"$\mathcal{{D}}_{{\rm orb}}/\mathcal{{D}}_{{\rm static}}={r_txt}$"
     ax.text(0.03, 0.96, label, transform=ax.transAxes, va="top",
             ha="left", fontsize=5 if small else 7.5)
 
@@ -1924,7 +1924,7 @@ def photocenter_figure():
         ax.text(0.97, 0.96,
                 rf"$\xi_{{\rm ph}}=|B-\eta|\,\xi_{{\rm rel}}={abs(B - eta) * c['xi_rel']:.3g}$"
                 + "\n" + rf"$\eta(1-\eta)={eta * (1 - eta):.3g}$"
-                + "\n" + rf"$D_{{\rm BSPL-PSPL}}={out['D']:.2g}$",
+                + "\n" + rf"$\mathcal{{D}}={out['D']:.2g}$",
                 transform=ax.transAxes, va="top", ha="right", fontsize=6.5)
         ax.tick_params(labelbottom=False)
         axr.set_xlabel(r"$(t-t_0)/t_E$")
@@ -2052,7 +2052,7 @@ def expansion_terms_figure():
         if j == 0:
             ax.set_ylabel(r"$A - A_{\rm PSPL}$")
         ax.set_title(rf"$P/t_E={P:g}$", fontsize=8)
-        ax.text(0.97, 0.04, rf"$D={r['exact'][1]:.2g}$", transform=ax.transAxes,
+        ax.text(0.97, 0.04, rf"$\mathcal{{D}}={r['exact'][1]:.2g}$", transform=ax.transAxes,
                 ha="right", va="bottom", fontsize=6.5)
     h, l = ax.get_legend_handles_labels()
     fig.legend(h, l, loc="upper center", ncol=4, fontsize=6, frameon=False,
@@ -2077,7 +2077,7 @@ def expansion_terms_figure():
     axp.text(Pg[-2], rows[i_ref, 1] * (Pg[-2] / Pg[i_ref]) ** -2, r"$\propto (P/t_E)^{-2}$",
              fontsize=6, color="0.4", ha="left", va="bottom")
     axp.set_xscale("log"); axp.set_yscale("log")
-    axp.set_xlabel(r"$P/t_E$"); axp.set_ylabel(r"$D_{\rm BSPL-PSPL}$")
+    axp.set_xlabel(r"$P/t_E$"); axp.set_ylabel(r"$\mathcal{D}$")
     axp.set_title(rf"$\xi_{{\rm rel}}={EXPANSION_XI:g}$", fontsize=8)
 
     # bottom right: D against xi_rel at long period (term 1 ~ xi, term 2 ~ xi^2)
@@ -2199,9 +2199,9 @@ def expansion_cases_figure():
         if j == 0:
             ax.set_ylabel(r"$A - A_{\rm PSPL}$")
         ratio = D_orb / D_st
-        for k, (txt, col) in enumerate(((rf"$D={sci(out['D'])}$", "black"),
-                                        (rf"$D_{{\rm orb}}={sci(D_orb)}$", C_BLUE),
-                                        (rf"$D_{{\rm static}}={sci(D_st)}$", C_VERMILION))):
+        for k, (txt, col) in enumerate(((rf"$\mathcal{{D}}={sci(out['D'])}$", "black"),
+                                        (rf"$\mathcal{{D}}_{{\rm orb}}={sci(D_orb)}$", C_BLUE),
+                                        (rf"$\mathcal{{D}}_{{\rm static}}={sci(D_st)}$", C_VERMILION))):
             ax.text(0.97, 0.96 - 0.075 * k, txt, transform=ax.transAxes,
                     ha="right", va="top", fontsize=6.5, color=col)
         lines.append(f"{j + 1} {P:g} {out['D']:.4g} {D_orb:.4g} {D_st:.4g} {ratio:.4g}")
@@ -2332,7 +2332,7 @@ def bias_examples():
         ax.text(0.03, 0.96,
                 f"{name}, " + rf"$M_{{S,2}}={m2:g}\,M_\odot$, $P={P:.0f}\,$d" + "\n"
                 + rf"$\xi_E={xi:.2f}$, $v_{{\rm orb}}={vorb:.2f}$" + "\n"
-                + rf"$D_{{\rm BSPL-PSPL}}={best[2]:.1e}$" + "\n"
+                + rf"$\mathcal{{D}}={best[2]:.1e}$" + "\n"
                 + rf"$t_{{E,\rm fit}}/t_E={1.0 + best[1]:.2f}$",
                 transform=ax.transAxes, va="top", ha="left", fontsize=7)
         ax.text(0.97, 0.96, f"({'abcd'[j]})", transform=ax.transAxes, ha="right",

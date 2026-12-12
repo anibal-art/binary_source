@@ -156,6 +156,14 @@ def top_colorbar(fig, cax, mappable, label):
     return cbar
 
 
+def right_colorbar(fig, cax, mappable, label):
+    cbar = fig.colorbar(mappable, cax=cax, orientation="vertical")
+    cbar.ax.tick_params(which="both", direction="in", pad=1.5)
+    cbar.set_label(label, labelpad=3)
+    cbar.ax.yaxis.set_major_locator(LogLocator(base=10, numticks=7))
+    return cbar
+
+
 def label_on_curve(ax, x, y, x_at, text, color, dy_pts=1.5, above=True, dark=False,
                    fontsize=None):
     """Text aligned with a log-log curve at abscissa x_at (as in Fig. 2)."""

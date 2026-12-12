@@ -131,14 +131,17 @@ def main():
 
     nr, nc = len(rows), len(cols)
     # same panel size as the 3-column figure: margins 0.71 + 0.09 in, gaps 0.135 in
-    width = 0.80 + nc * (fig_width(1.0) - 1.07) / 3 + (nc - 1) * 0.135
-    fig = plt.figure(figsize=(width, 1.0 + 2.15 * nr))
-    left, right, gap = 0.71 / width, 1.0 - 0.09 / width, 0.135 / width
-    bottom = 0.065
-    top = 1.0 - 0.95 / (1.0 + 2.15 * nr)
+    # vertical colour bar on the right (0.62 in), legend without frame on top
+    cb_space = 0.62
+    width = 0.80 + nc * (fig_width(1.0) - 1.07) / 3 + (nc - 1) * 0.135 + cb_space
+    height = 0.6 + 2.15 * nr
+    fig = plt.figure(figsize=(width, height))
+    left, right, gap = 0.71 / width, 1.0 - (0.09 + cb_space) / width, 0.135 / width
+    bottom = 0.5 / height
+    top = 1.0 - 0.5 / height
     w = (right - left - (nc - 1) * gap) / nc
     h = (top - bottom - (nr - 1) * gap) / nr
-    cax = fig.add_axes([left, top + 0.45 / (1.0 + 2.15 * nr), right - left, 0.012])
+    cax = fig.add_axes([right + 0.12 / width, bottom, 0.11 / width, top - bottom])
     letters = iter("abcdefghijklmnopqrstuvwxyz")
     for r, (qm, qf, xi_rel, Dmed) in enumerate(rows):
         fac = photocentre_factor(qm, qf)
@@ -215,9 +218,10 @@ def main():
             panel_label(ax, next(letters), color="white")
             ax.text(0.19, 0.95, rf"$u_0={u0:g}$", transform=ax.transAxes, ha="left",
                     va="top", color="white", fontsize=FS_ANNOT, zorder=30)
-    base.top_colorbar(fig, cax, pcm, D_LABEL)
+    base.right_colorbar(fig, cax, pcm, D_LABEL)
     handles = [Line2D([], [], color="crimson", lw=1.2),
-               Line2D([], [], color="white", lw=1.2, ls=":")]
+               Line2D([], [], color="white", lw=1.2, ls=":",
+                      path_effects=[pe.withStroke(linewidth=2.4, foreground="0.25")])]
     labels = ["two luminous sources",
               r"one luminous source at $\xi_E=|B-\eta|\,\xi_{\rm rel}$"]
     if frontier:
@@ -235,9 +239,8 @@ def main():
     leg = fig.legend(handles, labels,
                      loc="lower center", ncol=min(len(handles), 3 if nc >= 3 else 2),
                      fontsize=FS_ANNOT - 1,
-                     frameon=True,
-                     bbox_to_anchor=(0.5, top + 0.03 / (1.0 + 2.15 * nr)),
-                     facecolor="0.3", labelcolor="white", edgecolor="none")
+                     frameon=False,
+                     bbox_to_anchor=((left + right) / 2, top + 0.02 / height))
     leg.set_zorder(40)
     out = save_figure(fig, os.path.join(args.out, args.name))
     plt.close(fig)

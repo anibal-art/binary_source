@@ -510,6 +510,7 @@ MULTISTART_U0 = (0.3, 1.0, 3.0)
 MULTISTART_DT0 = (-0.5, 0.0, 0.5)
 MULTISTART_MAXITER = 20_000     # extra starts only; same cap as degeneracy_fit.py
 MULTISTART_WORKERS = 1          # set from --workers in check_starts
+TRUTH_RESTARTS = 5              # restarts of the truth start after maxiter
 _MS_CTX = None                  # fit context shared with forked workers
 
 
@@ -544,6 +545,14 @@ def fit_pspl(ev, A_truth, t, t0_true, u0_true, tE_true, fs, ftotal, multistart=F
     else:
         results = [_ms_fit(j) for j in jobs]
     res = results[0]
+    for _ in range(TRUTH_RESTARTS):
+        # Nelder-Mead stopped at maxiter: restart the simplex from where it stopped.
+        if res.success or "iterations" not in str(res.message):
+            break
+        print(f"   PSPL fit from the truth hit maxiter (obj {res.fun:.3e}); restarting",
+              flush=True)
+        res = _ms_fit((res.x, 200_000))
+        results[0] = res
     if not res.success:
         raise RuntimeError(f"PSPL fit failed: {res.message}")
     truth_start = {"obj": float(res.fun), "best_fit": np.asarray(res.x, dtype=float)}

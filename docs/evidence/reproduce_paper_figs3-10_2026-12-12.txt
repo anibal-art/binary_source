@@ -1,0 +1,196 @@
+== Fig. 3: D maps, one luminous source, physical lines and Roman contour
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+summary: results/final_52468b04987a/xiE_ptE_maps_u0_0p01_0p3_1_refine2/summary_xiE_ptE.npz | commit 52468b04987a dirty False | u0 [0.01 0.3  1.  ] | grid 79 x 79
+  brown dwarf   M2= 0.05: xi_E(P=1 yr) = 0.010
+  white dwarf   M2= 0.60: xi_E(P=1 yr) = 0.088
+  neutron star  M2= 1.40: xi_E(P=1 yr) = 0.156
+  black hole    M2=10.00: xi_E(P=1 yr) = 0.404
+  black hole    M2=60.00: xi_E(P=1 yr) = 0.774
+Roman contours: results/roman_sec6_final/ddet_dark.csv | F146 [21.0] | g 0.0 | (F146, u0) found: [(21.0, 0.01), (21.0, 0.3), (21.0, 1.0)]
+    brown dwarf  : detectable up to P/tE = 11.3 (P = 338 d for tE = 30 d)
+    white dwarf  : detectable up to P/tE = 59.5 (P = 1785 d for tE = 30 d)
+    neutron star : detectable up to P/tE = 91.7 (P = 2751 d for tE = 30 d)
+    black hole   : detectable up to P/tE = 176 (P = 5290 d for tE = 30 d) (detectable up to the end of the resolved range)
+    black hole   : detectable up to P/tE = 176 (P = 5290 d for tE = 30 d) (detectable up to the end of the resolved range)
+  Roman F146=21 u0=0.01: resolved for P/tE 4.03-176 (17 nodes), median D_det 5.83e-05 [5.78e-05, 5.98e-05]
+    brown dwarf  : detectable up to P/tE = 6.43 (P = 193 d for tE = 30 d)
+    white dwarf  : detectable up to P/tE = 36.4 (P = 1093 d for tE = 30 d)
+    neutron star : detectable up to P/tE = 56.5 (P = 1694 d for tE = 30 d)
+    black hole   : detectable up to P/tE = 118 (P = 3535 d for tE = 30 d)
+    black hole   : detectable up to P/tE = 139 (P = 4177 d for tE = 30 d) (detectable up to the end of the resolved range)
+  Roman F146=21 u0=0.3: resolved for P/tE 1.98-139 (19 nodes), median D_det 0.000608 [0.000586, 0.000779]
+    brown dwarf  : detectable up to P/tE = 1.31 (P = 39 d for tE = 30 d)
+    white dwarf  : detectable up to P/tE = 10.4 (P = 313 d for tE = 30 d)
+    neutron star : detectable up to P/tE = 16.8 (P = 505 d for tE = 30 d)
+    black hole   : detectable up to P/tE = 35.9 (P = 1078 d for tE = 30 d)
+    black hole   : detectable up to P/tE = 54.1 (P = 1624 d for tE = 30 d) (detectable up to the end of the resolved range)
+  Roman F146=21 u0=1: resolved for P/tE 0.38-54.1 (22 nodes), median D_det 0.00479 [0.00186, 0.00602]
+saved: figures/release/D_xiE_ptE_three_u0_physical.pdf figures/release/D_xiE_ptE_three_u0_physical.png
+== Fig. 4: PSPL offsets (also PSPL_offsets_tangent_check and the plain maps)
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+summary: results/final_52468b04987a/xiE_ptE_maps_u0_0p01_0p3_1_refine2/summary_xiE_ptE.npz | commit 52468b04987a dirty False | random orientations: 24
+Roman contour on panel (a): F146 = 21, g = 0, u0 = 0.3
+    brown dwarf  : detectable up to P/tE = 6.43 (P = 193 d for tE = 30 d)
+    white dwarf  : detectable up to P/tE = 36.4 (P = 1093 d for tE = 30 d)
+    neutron star : detectable up to P/tE = 56.5 (P = 1694 d for tE = 30 d)
+    black hole   : detectable up to P/tE = 118 (P = 3535 d for tE = 30 d)
+    black hole   : detectable up to P/tE = 139 (P = 4177 d for tE = 30 d) (detectable up to the end of the resolved range)
+  Roman F146=21 u0=0.3: resolved for P/tE 1.98-139 (19 nodes), median D_det 0.000608 [0.000586, 0.000779]
+offsets u0=0.01: cells with P/tE >= 30 and D < 0.01: 73944, largest v_orb 0.589
+offsets u0=0.3: cells with P/tE >= 30 and D < 0.01: 73692, largest v_orb 0.589
+offsets u0=1: cells with P/tE >= 30 and D < 0.01: 73361, largest v_orb 0.589
+offsets (c): 220997 cells; |fit - tangent|/|tangent| for |tangent| >= 1e-3: median 0.00215, 84th 0.0259, fraction within 5% 0.913
+  f_tE u0=0.01 median: P/tE=0.3: 0.80 P/tE=1: 0.95 P/tE=3: 0.99 P/tE=10: 1.00 P/tE=30: 1.00 P/tE=100: 1.00 | first P/tE with f >= 0.5: 0.3
+  f_t0 u0=0.01 median: P/tE=0.3: 0.95 P/tE=1: 0.99 P/tE=3: 1.00 P/tE=10: 1.00 P/tE=30: 1.00 P/tE=100: 1.00 | first P/tE with f >= 0.5: 0.3
+  f_tE u0=0.3 median: P/tE=0.3: -0.01 P/tE=1: 0.11 P/tE=3: 0.77 P/tE=10: 1.01 P/tE=30: 1.01 P/tE=100: 1.00 | first P/tE with f >= 0.5: 1.98
+  f_t0 u0=0.3 median: P/tE=0.3: 0.01 P/tE=1: 0.43 P/tE=3: 0.78 P/tE=10: 0.97 P/tE=30: 1.00 P/tE=100: 1.00 | first P/tE with f >= 0.5: 1.24
+  f_tE u0=1 median: P/tE=0.3: 0.00 P/tE=1: -0.00 P/tE=3: 0.27 P/tE=10: 1.01 P/tE=30: 1.04 P/tE=100: 1.02 | first P/tE with f >= 0.5: 4.03
+  f_t0 u0=1 median: P/tE=0.3: -0.00 P/tE=1: 0.03 P/tE=3: 0.52 P/tE=10: 0.88 P/tE=30: 0.98 P/tE=100: 1.00 | first P/tE with f >= 0.5: 3.18
+saved: figures/release/D_xiE_ptE_three_u0.pdf figures/release/D_xiE_ptE_three_u0.png figures/release/D_xiE_ptE_u0_0p3.pdf figures/release/D_xiE_ptE_u0_0p3.png figures/release/PSPL_biases_one_luminous.pdf figures/release/PSPL_biases_one_luminous.png figures/release/PSPL_offsets_tangent_check.pdf figures/release/PSPL_offsets_tangent_check.png
+== Fig. 5: two luminous sources, main text (pairs (0.5,0.05), (1,1); u0 = 0.3, 1)
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+one luminous: results/final_52468b04987a/xiE_ptE_maps_u0_0p01_0p3_1_refine2/summary_xiE_ptE.npz | commit 52468b04987a dirty False | u0 [0.01 0.3  1.  ]
+q_M=0.5 q_f=0.05: results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM0p5_qf0p05_g32_sobol/summary_xiE_ptE.npz | commit 9d0d874ecdb9 dirty False | failed fits (NaN) 52
+q_M=1 q_f=1: results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM1_qf1_g32_sobol/summary_xiE_ptE.npz | commit 936df77da106 dirty False | failed fits (NaN) 31
+frontier q_M=0.5 q_f=0.05: results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM0p5_qf0p05_xs4_g32_sobol_sp/summary_xiE_ptE.npz | commit 9d0d874ecdb9 dirty False | orientations 32
+frontier q_M=1 q_f=1: results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM1_qf1_xs4_g32_sobol_sp/summary_xiE_ptE.npz | commit 9d0d874ecdb9 dirty False | orientations 32
+  q_M=0.5 q_f=0.05 u0=0.3: |B-eta|=0.286, median |dlog10 D| = 0.079 over 2718 cells
+  q_M=0.5 q_f=0.05 u0=0.3: P*/tE median 154 125 101 82.1 66.4 53.6 43.1 34.5 27.5 21.6 17 12.8 9.67 6.78 3.8 5.39 5.09 5.67 7.5 9.59 | below the grid at xi_rel = none
+  q_M=0.5 q_f=0.05 u0=1: |B-eta|=0.286, median |dlog10 D| = 0.054 over 2862 cells
+  q_M=0.5 q_f=0.05 u0=1: P*/tE median 476 388 316 257 209 170 138 111 89.8 72.2 57.5 45.4 35.5 26.9 20.4 14.2 8.22 5.23 2.53 5.25 | below the grid at xi_rel = none
+  q_M=1 q_f=1 u0=0.3: |B-eta|=0.000, no first-order prediction
+  q_M=1 q_f=1 u0=0.3: P*/tE median 1.89 1.89 1.9 1.9 1.91 1.92 1.93 1.96 1.99 2.05 2.14 2.25 2.09 2.09 1.59 1.55 1.45 1.38 1.72 1.78 | below the grid at xi_rel = none
+  q_M=1 q_f=1 u0=1: |B-eta|=0.000, no first-order prediction
+  q_M=1 q_f=1 u0=1: P*/tE median 7.96 7.96 7.96 7.96 7.97 7.97 7.98 8 8.02 8.05 8.1 8.16 8.26 8.38 8.34 8.08 7.64 6.03 3.59 2.73 | below the grid at xi_rel = none
+saved: figures/release/D_xirel_ptE_two_luminous_main.pdf figures/release/D_xirel_ptE_two_luminous_main.png
+== Fig. 6: transition period P*
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+u0=0.3 (q_M,q_f)=(0.5,0.05) |B-eta|=0.286 eta(1-eta)=0.045 P*: 154 125 101 82.1 66.4 53.6 43.1 34.5 27.5 21.6 17 12.8 9.67 6.78 3.8 5.39 5.09 5.67 7.5 9.59
+u0=0.3 (q_M,q_f)=(0.8,0.3) |B-eta|=0.214 eta(1-eta)=0.178 P*: 66.9 54.2 43.9 35.5 28.7 23.1 18.6 14.9 11.8 9.39 7.54 5.89 4.35 2.7 1.81 1.55 1.02 0.678 1.14 1.1
+u0=0.3 (q_M,q_f)=(0.5,0.5) |B-eta|=0.000 eta(1-eta)=0.222 P*: 1.88 1.88 1.87 1.86 1.85 1.83 1.8 1.76 1.71 1.68 1.62 1.58 1.55 1.58 1.55 1.66 1.39 0.871 0.984 1.07
+u0=0.3 (q_M,q_f)=(1,1) |B-eta|=0.000 eta(1-eta)=0.250 P*: 1.89 1.89 1.9 1.9 1.91 1.92 1.93 1.96 1.99 2.05 2.14 2.25 2.09 2.09 1.59 1.55 1.45 1.38 1.72 1.78
+u0=1 (q_M,q_f)=(0.5,0.05) |B-eta|=0.286 eta(1-eta)=0.045 P*: 476 388 316 257 209 170 138 111 89.8 72.2 57.5 45.4 35.5 26.9 20.4 14.2 8.22 5.23 2.53 5.25
+u0=1 (q_M,q_f)=(0.8,0.3) |B-eta|=0.214 eta(1-eta)=0.178 P*: 209 171 139 111 90.4 73.6 59.3 47.7 38.7 31.3 25.4 20.7 17.3 13.9 11 7.96 6.96 5.44 2.92 1.42
+u0=1 (q_M,q_f)=(0.5,0.5) |B-eta|=0.000 eta(1-eta)=0.222 P*: 7.95 7.95 7.94 7.94 7.93 7.92 7.9 7.88 7.84 7.78 7.7 7.58 7.36 6.97 6.69 6.49 6.85 4.83 4.65 2.82
+u0=1 (q_M,q_f)=(1,1) |B-eta|=0.000 eta(1-eta)=0.250 P*: 7.96 7.96 7.96 7.96 7.97 7.97 7.98 8 8.02 8.05 8.1 8.16 8.26 8.38 8.34 8.08 7.64 6.03 3.59 2.73
+saved: figures/release/frontier_pstar_xirel_clean.pdf figures/release/frontier_pstar_xirel_clean.png
+== Fig. 7: (q_M, q_f) plane
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+24 random orientations, P/tE = [ 1. 10.]
+saved figures/release/qmass_qflux_orientations.pdf
+saved figures/release/qmass_qflux_orientations.png
+== Fig. 8: two luminous sources, appendix (four pairs, three u0)
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+one luminous: results/final_52468b04987a/xiE_ptE_maps_u0_0p01_0p3_1_refine2/summary_xiE_ptE.npz | commit 52468b04987a dirty False | u0 [0.01 0.3  1.  ]
+q_M=0.5 q_f=0.05: results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM0p5_qf0p05_g32_sobol/summary_xiE_ptE.npz | commit 9d0d874ecdb9 dirty False | failed fits (NaN) 52
+q_M=0.8 q_f=0.3: results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM0p8_qf0p3_g32_sobol/summary_xiE_ptE.npz | commit 936df77da106 dirty False | failed fits (NaN) 58
+q_M=0.5 q_f=0.5: results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM0p5_qf0p5_g32_sobol/summary_xiE_ptE.npz | commit 936df77da106 dirty False | failed fits (NaN) 31
+q_M=1 q_f=1: results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM1_qf1_g32_sobol/summary_xiE_ptE.npz | commit 936df77da106 dirty False | failed fits (NaN) 31
+frontier q_M=0.5 q_f=0.05: results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM0p5_qf0p05_xs4_g32_sobol_sp/summary_xiE_ptE.npz | commit 9d0d874ecdb9 dirty False | orientations 32
+frontier q_M=0.8 q_f=0.3: results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM0p8_qf0p3_xs4_g32_sobol_sp/summary_xiE_ptE.npz | commit 9d0d874ecdb9 dirty False | orientations 32
+frontier q_M=0.5 q_f=0.5: results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM0p5_qf0p5_xs4_g32_sobol_sp/summary_xiE_ptE.npz | commit 9d0d874ecdb9 dirty False | orientations 32
+frontier q_M=1 q_f=1: results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM1_qf1_xs4_g32_sobol_sp/summary_xiE_ptE.npz | commit 9d0d874ecdb9 dirty False | orientations 32
+  q_M=0.5 q_f=0.05 u0=0.01: |B-eta|=0.286, median |dlog10 D| = 0.260 over 2253 cells
+  q_M=0.5 q_f=0.05 u0=0.01: P*/tE median 2.38 1.83 1.4 1.03 0.819 0.727 0.658 0.713 0.656 0.576 0.686 0.92 1.25 1.72 2.38 3.11 4.03 5.67 8.88 12.6 | below the grid at xi_rel = none
+  q_M=0.5 q_f=0.05 u0=0.3: |B-eta|=0.286, median |dlog10 D| = 0.079 over 2718 cells
+  q_M=0.5 q_f=0.05 u0=0.3: P*/tE median 154 125 101 82.1 66.4 53.6 43.1 34.5 27.5 21.6 17 12.8 9.67 6.78 3.8 5.39 5.09 5.67 7.5 9.59 | below the grid at xi_rel = none
+  q_M=0.5 q_f=0.05 u0=1: |B-eta|=0.286, median |dlog10 D| = 0.054 over 2862 cells
+  q_M=0.5 q_f=0.05 u0=1: P*/tE median 476 388 316 257 209 170 138 111 89.8 72.2 57.5 45.4 35.5 26.9 20.4 14.2 8.22 5.23 2.53 5.25 | below the grid at xi_rel = none
+  q_M=0.8 q_f=0.3 u0=0.01: |B-eta|=0.214, median |dlog10 D| = 0.878 over 2131 cells
+  q_M=0.8 q_f=0.3 u0=0.01: P*/tE median 0.795 0.59 0.445 nan nan nan nan nan nan nan nan nan 0.545 0.571 0.538 0.828 1.19 2.08 2.74 3.05 | below the grid at xi_rel = 0.00346 0.00522 0.0079 0.0119 0.018 0.0273 0.0412 0.0624 0.0943
+  q_M=0.8 q_f=0.3 u0=0.3: |B-eta|=0.214, median |dlog10 D| = 0.148 over 2583 cells
+  q_M=0.8 q_f=0.3 u0=0.3: P*/tE median 66.9 54.2 43.9 35.5 28.7 23.1 18.6 14.9 11.8 9.39 7.54 5.89 4.35 2.7 1.81 1.55 1.02 0.678 1.14 1.1 | below the grid at xi_rel = none
+  q_M=0.8 q_f=0.3 u0=1: |B-eta|=0.214, median |dlog10 D| = 0.075 over 2721 cells
+  q_M=0.8 q_f=0.3 u0=1: P*/tE median 209 171 139 111 90.4 73.6 59.3 47.7 38.7 31.3 25.4 20.7 17.3 13.9 11 7.96 6.96 5.44 2.92 1.42 | below the grid at xi_rel = none
+  q_M=0.5 q_f=0.5 u0=0.01: |B-eta|=0.000, no first-order prediction
+  q_M=0.5 q_f=0.5 u0=0.01: P*/tE median nan nan nan nan nan nan nan nan nan nan nan nan nan 0.629 0.561 0.498 0.641 0.775 1.24 2.7 | below the grid at xi_rel = 0.001 0.00151 0.00229 0.00346 0.00522 0.0079 0.0119 0.018 0.0273 0.0412 0.0624 0.0943 0.143
+  q_M=0.5 q_f=0.5 u0=0.3: |B-eta|=0.000, no first-order prediction
+  q_M=0.5 q_f=0.5 u0=0.3: P*/tE median 1.88 1.88 1.87 1.86 1.85 1.83 1.8 1.76 1.71 1.68 1.62 1.58 1.55 1.58 1.55 1.66 1.39 0.871 0.984 1.07 | below the grid at xi_rel = none
+  q_M=0.5 q_f=0.5 u0=1: |B-eta|=0.000, no first-order prediction
+  q_M=0.5 q_f=0.5 u0=1: P*/tE median 7.95 7.95 7.94 7.94 7.93 7.92 7.9 7.88 7.84 7.78 7.7 7.58 7.36 6.97 6.69 6.49 6.85 4.83 4.65 2.82 | below the grid at xi_rel = none
+  q_M=1 q_f=1 u0=0.01: |B-eta|=0.000, no first-order prediction
+  q_M=1 q_f=1 u0=0.01: P*/tE median nan nan nan nan nan nan nan nan nan nan nan nan nan 0.478 0.437 0.507 0.724 1.19 1.73 3.09 | below the grid at xi_rel = 0.001 0.00151 0.00229 0.00346 0.00522 0.0079 0.0119 0.018 0.0273 0.0412 0.0624 0.0943 0.143
+  q_M=1 q_f=1 u0=0.3: |B-eta|=0.000, no first-order prediction
+  q_M=1 q_f=1 u0=0.3: P*/tE median 1.89 1.89 1.9 1.9 1.91 1.92 1.93 1.96 1.99 2.05 2.14 2.25 2.09 2.09 1.59 1.55 1.45 1.38 1.72 1.78 | below the grid at xi_rel = none
+  q_M=1 q_f=1 u0=1: |B-eta|=0.000, no first-order prediction
+  q_M=1 q_f=1 u0=1: P*/tE median 7.96 7.96 7.96 7.96 7.97 7.97 7.98 8 8.02 8.05 8.1 8.16 8.26 8.38 8.34 8.08 7.64 6.03 3.59 2.73 | below the grid at xi_rel = none
+saved: figures/release/D_xirel_ptE_two_luminous_appendix.pdf figures/release/D_xirel_ptE_two_luminous_appendix.png
+== Fig. 9: Roman calibration
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+H0 pooled (63 nodes, 3150 realizations) GV k_local: 5% -> 0.0222, 3 sigma -> 4 above = 0.0013 [0.0008, 0.0021] (expected 4.3)
+H0 pooled (63 nodes, 3150 realizations) GV k_N: 5% -> 0.0578, 3 sigma -> 10 above = 0.0032 [0.0023, 0.0043] (expected 4.3)
+H0 pooled (63 nodes, 3150 realizations) Wilks: 5% -> 0.1317, 3 sigma -> 18 above = 0.0057 [0.0045, 0.0072] (expected 4.3)
+  efficiency 0.5 (binned median) u0=0.3 g=0 F146=19: D = 0.000237
+  efficiency 0.5 (binned median) u0=0.3 g=0 F146=21: D = 0.000658
+  efficiency 0.5 (binned median) u0=0.3 g=0 F146=23: D = 0.00197
+k_H1 = 6.21 [5.87, 6.54];  Pearson chi2 k_H1 9.9/7, k_local 62.7/9
+saved figures/release/roman_calibration.pdf
+saved figures/release/roman_calibration.png
+/export/storage3/rubin/microlensing/romanrubin/binary_source/binary_source/plot_codes/plot_sec6_power_xiE_ptE.py:330: MatplotlibDeprecationWarning: The collections attribute was deprecated in Matplotlib 3.8 and will be removed two minor releases later.
+  for art in getattr(cs, "collections", None) or [cs]:
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+(q_M, q_f) = (0.5, 0.05): power results/roman_sec6_2lum/power_xiP2lum_q0p5_f0p05.npz | intrinsic results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM0p5_qf0p05_g32_sobol/summary_xiE_ptE.npz
+(q_M, q_f) = (0.5, 0.5): power results/roman_sec6_2lum/power_xiP2lum_q0p5_f0p5.npz | intrinsic results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM0p5_qf0p5_g32_sobol/summary_xiE_ptE.npz
+(q_M, q_f) = (1, 1): power results/roman_sec6_2lum/power_xiP2lum_q1_f1.npz | intrinsic results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2_qM1_qf1_g32_sobol/summary_xiE_ptE.npz
+saved figures/release/sec6_pairs_power_xirel_ptE.pdf
+saved figures/release/sec6_pairs_power_xirel_ptE.png

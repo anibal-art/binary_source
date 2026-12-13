@@ -25,6 +25,11 @@ Inputs
   --run      runner output dir with json/<event>.json, json/<event>.npz and
              omega_profile/<event>_omega_profile.json
   --examples cell ids, one per column (default: detected, limit, undetected)
+  --annotate test   T, T_3sigma, lambda and the 3 sigma efficiency (Appendix)
+             dchi2  D on the Roman epochs, SNR_event, the noiseless Delta chi2 =
+                    (SNR_event D)^2 (Equation 14) and Delta chi2 of the shown
+                    realization (Section 4); D and SNR are read from the Asimov
+                    summary named in cells.json ("asimov")
 
 Usage (repository root, ROMAN_RUBIN_REPO set, PYTHONPATH=$PWD):
     python binary_source/plot_codes/plot_sec6_lightcurve_examples.py \
@@ -124,7 +129,16 @@ def xi_E(P_days, spec):
     return spec["q_mass"] / (1.0 + spec["q_mass"]) * a_rel / spec["rEhat_AU"]
 
 
-def column(fig, gs_col, d, a, profile, cell, spec, kh1, status, letter, args):
+def asimov_D_snr(A, cell):
+    """D_ROMAN_EFF and SNR_EVENT of the cell in the Asimov summary used to select it."""
+    ib = int(np.flatnonzero(np.isclose(np.asarray(A["blend_ratio"], float), cell["blend_ratio"]))[0])
+    im = int(np.flatnonzero(np.isclose(np.asarray(A["F146"], float), cell["F146"]))[0])
+    idx = (cell["geometry_index"], ib, im, cell["u0_index"])
+    idx += ((cell["xi_index"],) if "xi_index" in cell else ()) + (cell["P_index"],)
+    return float(A["D_ROMAN_EFF"][idx]), float(A["SNR_EVENT"][idx])
+
+
+def column(fig, gs_col, d, a, profile, cell, spec, kh1, status, letter, args, A=None):
     lc = np.column_stack([a["time"], a["mag"], a["err_mag"]])
     t, m, e = lc.T
     w = 1.0 / e ** 2
@@ -215,10 +229,18 @@ def column(fig, gs_col, d, a, profile, cell, spec, kh1, status, letter, args):
     axA.tick_params(labelbottom=False)
     T, c3s, lam = float(profile["T_profile"]), cell["c_3sigma"], cell["lambda"]
     eff = float(stats.ncx2.sf(c3s, kh1, lam))
+    if args.annotate == "dchi2":
+        Dr, snr = asimov_D_snr(A, cell)
+        mant, ex = f"{Dr:.1e}".split("e")
+        note = (rf"$\mathcal{{D}}={mant}\times10^{{{int(ex)}}}$, "
+                rf"${{\rm SNR}}={snr:.0f}$" "\n"
+                rf"$({{\rm SNR}}\,\mathcal{{D}})^2={(snr * Dr) ** 2:.1f}$, "
+                rf"$\Delta\chi^2={T:.1f}$")
+    else:
+        note = (rf"$T={T:.1f}$, $T_{{3\sigma}}={c3s:.1f}$" "\n"
+                rf"$\lambda={lam:.1f}$, $\varepsilon_{{3\sigma}}={eff:.2f}$")
     axA.text(0.97, 0.96,
-             rf"$T={T:.1f}$, $T_{{3\sigma}}={c3s:.1f}$" "\n"
-             rf"$\lambda={lam:.1f}$, $\varepsilon_{{3\sigma}}={eff:.2f}$" "\n"
-             rf"$\Delta t_E/t_E={100 * (tE_fit - tE) / tE:+.1f}\%$",
+             note + "\n" rf"$\Delta t_E/t_E={100 * (tE_fit - tE) / tE:+.1f}\%$",
              transform=axA.transAxes, ha="right", va="top", fontsize=FS_ANNOT,
              linespacing=1.3)
 
@@ -251,12 +273,14 @@ def main():
     ap.add_argument("--resid-bin-days", type=float, default=1.0)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--no-usetex", action="store_true")
+    ap.add_argument("--annotate", choices=("test", "dchi2"), default="test")
     args = ap.parse_args()
     if len(args.status) != len(args.examples):
         raise SystemExit("--status needs one label per example")
 
     apply_paper_style(usetex=not args.no_usetex)
     spec, cells, kh1 = load_cells(args.cells)
+    A = np.load(spec["asimov"]) if args.annotate == "dchi2" else None
     n = len(args.examples)
     fig = plt.figure(figsize=(fig_width(1.0), 6.8))
     gs = fig.add_gridspec(4, n, height_ratios=[0.9, 0.1, 1.5, 0.8], hspace=0.12, wspace=0.32,
@@ -270,7 +294,11 @@ def main():
               f"event seed {d['simulation_seed']} T {profile['T_profile']:.2f} "
               f"(median of {nreal}: {Tmed:.2f})")
         sub = [gs[0, j], gs[2, j], gs[3, j]]        # row 1: room for the x label of the top row
-        axes.append(column(fig, sub, d, a, profile, c, spec, kh1, status, "abc"[j], args))
+        axes.append(column(fig, sub, d, a, profile, c, spec, kh1, status, "abc"[j], args, A))
+        if A is not None:
+            Dr, snr = asimov_D_snr(A, c)
+            print(f"   D_roman {Dr:.3e}  SNR_event {snr:.1f}  (SNR D)^2 {(snr * Dr) ** 2:.2f}"
+                  f"  lambda {c['lambda']:.2f}")
     axes[0][0].set_ylabel(r"$\beta$")
     axes[0][1].set_ylabel("F146 [mag]")
     axes[0][2].set_ylabel(r"$\Delta m$ [mmag]")

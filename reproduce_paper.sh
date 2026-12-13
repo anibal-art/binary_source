@@ -54,6 +54,12 @@ else
     echo "   skipped: set GALLERY_IDS"
 fi
 
+echo "== Sec. 4: Roman light curves (detected, detection limit, not detected; needs ROMAN_RUBIN_REPO)"
+$PY binary_source/plot_codes/plot_sec6_lightcurve_examples.py --no-usetex --annotate dchi2 \
+    --cells results/roman_sec6_final/validation/cells.json \
+    --run results/roman_lrt/sec6_h1_validation_v1 \
+    --out $OUT/roman_lightcurve_examples
+
 echo "== Fig. 3: D maps, one luminous source, physical lines and Roman contour"
 $PY binary_source/plot_codes/plot_xiE_ptE_maps_physical.py --no-usetex --out $OUT \
     --summary $ONE --roman results/roman_sec6_final/ddet_dark.csv

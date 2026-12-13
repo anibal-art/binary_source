@@ -29,7 +29,7 @@ ONE=results/final_52468b04987a/xiE_ptE_maps_u0_0p01_0p3_1_refine2/summary_xiE_pt
 TWO=results/final_9d0d874ecdb9/xiE_ptE_maps_u0_0p01_0p3_1_refine2
 S=summary_xiE_ptE.npz
 QMQF="${QMQF:-results/final_822fc3b6ad03/qmass_qflux_tE30_n60_geo24/summary_qM_qf.npz}"   # Fig. 7
-GALLERY_IDS="${GALLERY_IDS:-1057 3637 4193 3789 3837 4715}"   # Fig. 2: two per regime (orbital, static, both)
+GALLERY_IDS="${GALLERY_IDS:-1057 3637 4193 4595 3835 4715}"   # Fig. 2: two per regime (orbital, static, both)
 
 check() {
     local missing=0

@@ -1,0 +1,17 @@
+ID  3669 D = 0.3591 -> /export/storage3/rubin/microlensing/romanrubin/binary_source/results/lightcurve_figures/gallery_3669.npz
+ID  3581 D = 0.5337 -> /export/storage3/rubin/microlensing/romanrubin/binary_source/results/lightcurve_figures/gallery_3581.npz
+ID  3541 D = 0.5343 -> /export/storage3/rubin/microlensing/romanrubin/binary_source/results/lightcurve_figures/gallery_3541.npz
+ID  3632 D = 0.3740 -> /export/storage3/rubin/microlensing/romanrubin/binary_source/results/lightcurve_figures/gallery_3632.npz
+ID  3877 D = 0.1562 -> /export/storage3/rubin/microlensing/romanrubin/binary_source/results/lightcurve_figures/gallery_3877.npz
+ID  3835 D = 0.3024 -> /export/storage3/rubin/microlensing/romanrubin/binary_source/results/lightcurve_figures/gallery_3835.npz
+ID  4595 D = 0.1561 -> /export/storage3/rubin/microlensing/romanrubin/binary_source/results/lightcurve_figures/gallery_4595.npz
+ID  4555 D = 0.1816 -> /export/storage3/rubin/microlensing/romanrubin/binary_source/results/lightcurve_figures/gallery_4555.npz
+ID  4355 D = 0.2220 -> /export/storage3/rubin/microlensing/romanrubin/binary_source/results/lightcurve_figures/gallery_4355.npz
+ID  4307 D = 0.1297 -> /export/storage3/rubin/microlensing/romanrubin/binary_source/results/lightcurve_figures/gallery_4307.npz
+ID  1057 double peak  D = 0.856 regime orbital r = 
+ID  3637 oscillating  D = 0.412 regime orbital r = 96.92643474911407
+ID  4193 double peak  D = 0.665 regime static r = 0.09017300900920834
+ID  4595 shoulder     D = 0.156 regime static r = 0.18240524122749233
+ID  3835 oscillating  D = 0.302 regime combined r = 1.4194661792877634
+ID  4715 shoulder     D = 0.176 regime combined r = 0.8027330400362415
+saved /export/storage3/rubin/microlensing/romanrubin/binary_source/figures/figures_lightcurves/bspl_gallery.png /export/storage3/rubin/microlensing/romanrubin/binary_source/figures/figures_lightcurves/bspl_gallery.pdf

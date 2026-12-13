@@ -1,0 +1,74 @@
+nohup: ignoring input
+flatpak: /opt/spack/opt/spack/linux-rocky9-sandybridge/gcc-8.3.0/anaconda3-2021.05-cflemzcpnhgme3gmrb2wlzy7ngudadcq/lib/libuuid.so.1: no version information available (required by /lib64/libappstream-glib.so.8)
+----------------------------------------------------------------------------------------------
+The following dependent module(s) are not currently loaded: glibc/2.34-gcc-5.3.0 (required by: gcc-runtime/8.3.0-gcc-8.3.0)
+----------------------------------------------------------------------------------------------
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+stored: /export/storage3/rubin/microlensing/romanrubin/binary_source/results/lightcurve_figures/u0_peak_case1.npz
+u0=0.3  xiE=0.3   P/tE=1.5  | M1=1.0 M2=1.4 tE=150 d P=225 d rEhat=1.88 AU | u_min=0.054 A_max=18.41 A(u0)=3.445 | v_orb/v_rel=1.26 | best PSPL t0=58.28 u0=0.06114 tE=125.7 | D=0.61
+saved: /export/storage3/rubin/microlensing/romanrubin/binary_source/figures/figures_lightcurves/u0_peak_example_simulated.png
+
+real	0m5.422s
+user	0m4.662s
+sys	0m0.291s
+ID  1057 D = 0.8564 -> /export/storage3/rubin/microlensing/romanrubin/binary_source/results/lightcurve_figures/gallery_1057.npz
+   PSPL fit from the truth hit maxiter (obj 8.656e+03); restarting
+   PSPL fit from the truth hit maxiter (obj 8.656e+03); restarting
+   PSPL fit from the truth hit maxiter (obj 8.656e+03); restarting
+   PSPL fit from the truth hit maxiter (obj 8.656e+03); restarting
+   PSPL fit from the truth hit maxiter (obj 8.656e+03); restarting
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/home/anibalvarela/.conda/envs/pyLIMA_test/lib/python3.11/concurrent/futures/process.py", line 261, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/anibalvarela/.conda/envs/pyLIMA_test/lib/python3.11/concurrent/futures/process.py", line 210, in _process_chunk
+    return [fn(*args) for args in chunk]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/anibalvarela/.conda/envs/pyLIMA_test/lib/python3.11/concurrent/futures/process.py", line 210, in <listcomp>
+    return [fn(*args) for args in chunk]
+            ^^^^^^^^^
+  File "/export/storage3/rubin/microlensing/romanrubin/binary_source/binary_source/plot_codes/plot_lightcurve_examples.py", line 1633, in _gallery_compute_one
+    out = compute_case(c)
+          ^^^^^^^^^^^^^^^
+  File "/export/storage3/rubin/microlensing/romanrubin/binary_source/binary_source/plot_codes/plot_lightcurve_examples.py", line 704, in compute_case
+    fit = fit_pspl(
+          ^^^^^^^^^
+  File "/export/storage3/rubin/microlensing/romanrubin/binary_source/binary_source/plot_codes/plot_lightcurve_examples.py", line 557, in fit_pspl
+    raise RuntimeError(f"PSPL fit failed: {res.message}")
+RuntimeError: PSPL fit failed: Maximum number of iterations has been exceeded.
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/export/storage3/rubin/microlensing/romanrubin/binary_source/binary_source/plot_codes/plot_lightcurve_examples.py", line 2616, in <module>
+    main()
+  File "/export/storage3/rubin/microlensing/romanrubin/binary_source/binary_source/plot_codes/plot_lightcurve_examples.py", line 2503, in main
+    gallery_compute(args.gallery_compute, args.workers)
+  File "/export/storage3/rubin/microlensing/romanrubin/binary_source/binary_source/plot_codes/plot_lightcurve_examples.py", line 1643, in gallery_compute
+    for i, D in ex.map(_gallery_compute_one, cases):
+  File "/home/anibalvarela/.conda/envs/pyLIMA_test/lib/python3.11/concurrent/futures/process.py", line 620, in _chain_from_iterable_of_lists
+    for element in iterable:
+  File "/home/anibalvarela/.conda/envs/pyLIMA_test/lib/python3.11/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/anibalvarela/.conda/envs/pyLIMA_test/lib/python3.11/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/anibalvarela/.conda/envs/pyLIMA_test/lib/python3.11/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/anibalvarela/.conda/envs/pyLIMA_test/lib/python3.11/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+RuntimeError: PSPL fit failed: Maximum number of iterations has been exceeded.
+
+real	188m41.883s
+user	187m47.660s
+sys	0m4.271s

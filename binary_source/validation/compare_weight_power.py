@@ -22,6 +22,10 @@ D. With --asimov: r = sqrt(lambda) / (D * SNR_event) at the Asimov nodes
    the narrower its spread, the better the intrinsic D predicts the Roman
    Delta chi2. D is interpolated linearly in log P/tE at the Asimov periods
    (the xi_E nodes coincide), orientation by orientation.
+E. A and D split by xi_E/u0.  How close the luminous star gets to the lens,
+   and so the range of magnification that the weights act on, depends on the
+   orbit relative to u0: for xi_E << u0 the minimum separation is ~u0, for
+   xi_E >~ u0 it can be much smaller (or larger) than u0.
 
 Usage (repository root):
     python binary_source/validation/compare_weight_power.py --base BASE.npz \
@@ -36,6 +40,7 @@ import numpy as np
 D_FLOOR = 1e-4
 LEVEL = 1e-2
 PTE_REPORT = (0.3, 1.0, 3.0, 10.0, 30.0, 100.0)
+XI_U0_BINS = ((0.0, 0.1), (0.1, 1.0), (1.0, np.inf))
 
 
 def load(path):
@@ -141,6 +146,20 @@ def main():
             line += f" | p={w['p']:g} {np.nanmedian(np.abs(Tp[m])):.3g}"
         print(line)
 
+    print("\nE. split by xi_E/u0: log10(D_p/D_0) p50 [p16, p84] (cells with D_0 >= 1e-4)")
+    for k, u in enumerate(u0):
+        for lo, hi in XI_U0_BINS:
+            sel = (xi / u >= lo) & (xi / u < hi)
+            if not sel.any():
+                continue
+            line = f"  u0={u:<5g} xi_E/u0 in [{lo:g}, {hi:g}):"
+            m = D0[k][sel] >= D_FLOOR
+            for w in W:
+                Dp = w["D_all"][:, :, rnd][k][sel]
+                q = pct(np.log10(Dp[m] / D0[k][sel][m]))
+                line += f"  p={w['p']:g} {q[1]:+.2f} [{q[0]:+.2f}, {q[2]:+.2f}]"
+            print(line + f"  ({m.sum()} cells)")
+
     if args.asimov is None:
         return
     A = np.load(args.asimov, allow_pickle=False)
@@ -167,6 +186,15 @@ def main():
             q = pct(np.log10(r[m]))
             print(f"  u0={u:<5g} {lab:<5s} {10**q[0]:.2f} {10**q[1]:.2f} {10**q[2]:.2f}  "
                   f"[{r[m].min():.2f}, {r[m].max():.2f}]  ({m.sum()} cells)")
+            for lo, hi in XI_U0_BINS:
+                sel = np.zeros_like(m)
+                sel[:, (xi / u >= lo) & (xi / u < hi), :] = True
+                mm = m & sel
+                if mm.sum() == 0:
+                    continue
+                q = pct(np.log10(r[mm]))
+                print(f"      xi_E/u0 in [{lo:g}, {hi:g}): {10**q[0]:.2f} {10**q[1]:.2f} "
+                      f"{10**q[2]:.2f}  [{r[mm].min():.2f}, {r[mm].max():.2f}]  ({mm.sum()} cells)")
 
 
 if __name__ == "__main__":

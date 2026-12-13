@@ -1,0 +1,7 @@
+[env] host=milliways03 python=/home/anibalvarela/.conda/envs/pyLIMA_test/bin/python
+[env] binary_source HEAD: 8e8aab0cec6e
+summarize: reading 1500 files with 32 threads
+  read 500/1500  missing=0  1 s
+  read 1000/1500  missing=0  2 s
+  read 1500/1500  missing=0  2 s
+summary written: /share/storage3/rubin/microlensing/romanrubin/binary_source/results/final_8e8aab0cec6e/xiE_ptE_maps_u0_0p01_0p3_1_refine2_xs4_w3p5_p1/summary_xiE_ptE.npz  (missing files: 0)

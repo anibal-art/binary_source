@@ -113,11 +113,27 @@ def compute(case):
                 vratio=2 * np.pi * case["xiE"] / case["pte"])
 
 
+# Cases outside the gallery grid, in its columns. 9001: static pair whose separation
+# is inclined to the trajectory at t0, so that each star passes on one side of the lens.
+EXTRA_ROWS = {
+    9001: dict(id=9001, shape="double peak", u0_true=0.2, xi_E="", xi_rel=1.0,
+               P_days=20.0 * ple.TE_TRUE, q_mass=1.0, q_flux=1.0, theta=0.0,
+               phi0=0.467, lambda_xi=np.pi / 3),
+}
+
+
 def compute_ids(ids):
     """Gallery cases (luminous pairs) simulated as in plot_lightcurve_examples.compute_case."""
+    rows = {int(r["id"]): r for r in csv.DictReader(open(ple.GALLERY_CSV))}
+    rows.update(EXTRA_ROWS)
     regime = {int(r["id"]): r["regime"]
               for r in csv.DictReader(open(ple.GALLERY_CLASSIFIED_CSV))}
-    for c in ple.read_gallery_rows(ids):
+    for i in ids:
+        if int(i) not in regime:
+            row = ple.classify_one(rows[int(i)])
+            regime[int(i)] = row["regime"]
+            print(f"ID {i}: D_orb/D_static = {row['ratio']:.3g} -> {row['regime']}")
+    for c in ple.read_gallery_rows(ids, rows=rows):
         o = ple.compute_case(c, n_points=N_POINTS)
         t, u1 = ple._arr(o["t"]), np.hypot(o["source1_x"], o["source1_y"])
         k = int(np.argmin(u1))

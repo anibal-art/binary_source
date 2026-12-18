@@ -253,6 +253,7 @@ def regimes_figure(ids, compute):
     w = (right - left - (n - 1) * sep) / n
     y_lc = h_leg + h_xl
     y_tr = y_lc + h_lc + gap
+    axTs = []
     for i, (c, o) in enumerate(cases):
         x = left + i * (w + sep)
         axT, axA = draw_case(fig, [x, y_tr / H, w, h_tr / H], [x, y_lc / H, w, h_lc / H],
@@ -260,9 +261,14 @@ def regimes_figure(ids, compute):
                              linear_A=True, fs_head=FS_ANNOT - 2)
         axA.text(0.97, 0.95, f"({'abc'[i]})", transform=axA.transAxes, ha="right",
                  va="top", fontsize=FS_PANEL)
+        axTs.append(axT)
         if i:
             axT.set_ylabel("")
             axA.set_ylabel("")
+    lo = min(a.get_ylim()[0] for a in axTs)
+    hi = max(a.get_ylim()[1] for a in axTs)
+    for a in axTs:
+        a.set_ylim(lo, hi)
     handles = [Line2D([], [], color="k", lw=LW_MAIN),
                Line2D([], [], color="0.55", lw=LW_THIN),
                Line2D([], [], marker="o", ms=4, mfc="white", mec="k", ls="none"),

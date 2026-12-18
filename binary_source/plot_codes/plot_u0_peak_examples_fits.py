@@ -173,7 +173,8 @@ def load(k):
     return out
 
 
-def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
+def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True,
+              linear_A=False, fs_head=FS_ANNOT):
     axA = fig.add_axes(rect_lc)
     axT = fig.add_axes(rect_traj, sharex=axA)
 
@@ -192,8 +193,8 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
         axT.plot(ft, fb, color=C_VERMILION, lw=LW_MAIN, ls="--", zorder=4)
     axT.plot(s1t, s1b, color="k", lw=LW_MAIN, zorder=5)
     k0, km = out["k0"], out["kmin"]
-    axT.plot(s1t[k0], s1b[k0], "o", ms=4, mfc="white", mec="k", zorder=6)
     axT.plot(s1t[km], s1b[km], "o", ms=4, mfc="k", mec="k", zorder=6)
+    axT.plot(s1t[k0], s1b[k0], "o", ms=6.5, mfc="none", mec="k", mew=0.9, zorder=7)
     axT.plot([0.0], [0.0], marker="+", ms=7, mew=1.1, color="k", ls="none", zorder=7)
     ys = np.concatenate([s1b, pb, fb if show_fit else s2b, [0.0]] if pb is not None
                         else [s1b, s2b, [0.0]])
@@ -211,7 +212,7 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
              (case["title"] + "\n" if case.get("title") else "")
              + rf"$u_0={case['u0']:g}$, $\xi_E={case['xiE']:g}$, $P/t_E={case['pte']:g}$"
              + ("," + "\n" + rf"$\mathcal{{D}}={D_tex}$" if show_fit else ""),
-             ha="left", va="bottom", fontsize=FS_ANNOT)
+             ha="left", va="bottom", fontsize=fs_head)
 
     # ---------------- light curve -------------------------------------------
     tau = out["tau"]
@@ -220,9 +221,14 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
         axA.plot(tau, out["A_fit"], color=C_VERMILION, lw=LW_MAIN, ls="--", zorder=4)
     Au0 = pspl_A(case["u0"])
     #axA.axhline(Au0, color=C_BLUE, lw=LW_THIN, ls=":", zorder=2)
-    axA.set_yscale("log")
-    axA.set_ylim(0.9, max(out["Amax"], Au0, np.max(out["A_fit"]) if show_fit else 1.0) * 1.8)
-    axA.yaxis.set_minor_formatter(NullFormatter())
+    if linear_A:
+        axA.set_ylim(0.9, 1.0 + 1.35 * (out["Amax"] - 1.0))
+        axA.yaxis.set_major_locator(MaxNLocator(nbins=4))
+    else:
+        axA.set_yscale("log")
+        axA.set_ylim(0.9, max(out["Amax"], Au0,
+                              np.max(out["A_fit"]) if show_fit else 1.0) * 1.8)
+        axA.yaxis.set_minor_formatter(NullFormatter())
     axA.text(0.03, 0.95, rf"$A_{{\max}}={out['Amax']:.3g}$" + "\n"
              + "\n" + rf"$u_{{\min}}={out['umin']:.2g}$",
              transform=axA.transAxes, ha="left", va="top", fontsize=FS_ANNOT - 1,
@@ -250,7 +256,10 @@ def regimes_figure(ids, compute):
     for i, (c, o) in enumerate(cases):
         x = left + i * (w + sep)
         axT, axA = draw_case(fig, [x, y_tr / H, w, h_tr / H], [x, y_lc / H, w, h_lc / H],
-                             c, o, "abc"[i], (-WINDOW_TE, WINDOW_TE), show_fit=False)
+                             c, o, None, (-WINDOW_TE, WINDOW_TE), show_fit=False,
+                             linear_A=True, fs_head=FS_ANNOT - 2)
+        axA.text(0.97, 0.95, f"({'abc'[i]})", transform=axA.transAxes, ha="right",
+                 va="top", fontsize=FS_PANEL)
         if i:
             axT.set_ylabel("")
             axA.set_ylabel("")

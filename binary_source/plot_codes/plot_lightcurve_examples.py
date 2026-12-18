@@ -1827,8 +1827,8 @@ def read_gallery_rows(ids, rows=None):
 
 
 def case_label(case, D):
-    xi = (rf"$\xi_{{\rm rel}}={case['xi_rel']:g}$" if case["q_flux"] > 0
-          else rf"$\xi_E={case['xi_E']:g}$")
+    xi = (rf"$\xi_E={case['xi_rel']:g}$" if case["q_flux"] > 0
+          else rf"$\xi_{{E,1}}={case['xi_E']:g}$")
     lum = ("\n" + rf"$q_M={case['q_mass']:g}$, $q_f={case['q_flux']:g}$"
            if case["q_flux"] > 0 else "")
     return (rf"$u_0={case['u0_true']:g}$, {xi}, $P/t_E={case['P_days'] / TE_TRUE:g}$" + lum

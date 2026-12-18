@@ -35,6 +35,7 @@ results/lightcurve_figures/u0_peak_case{K}.npz; without it the script only reads
 those files and draws the figure.
 """
 
+import csv
 import sys
 from pathlib import Path
 
@@ -112,6 +113,43 @@ def compute(case):
                 vratio=2 * np.pi * case["xiE"] / case["pte"])
 
 
+def compute_ids(ids):
+    """Gallery cases (luminous pairs) simulated as in plot_lightcurve_examples.compute_case."""
+    regime = {int(r["id"]): r["regime"]
+              for r in csv.DictReader(open(ple.GALLERY_CLASSIFIED_CSV))}
+    for c in ple.read_gallery_rows(ids):
+        o = ple.compute_case(c, n_points=N_POINTS)
+        t, u1 = ple._arr(o["t"]), np.hypot(o["source1_x"], o["source1_y"])
+        k = int(np.argmin(u1))
+        out = dict(tau=(t - ple.T0_TRUE) / ple.TE_TRUE, A=o["A"], A_fit=o["A_fit"],
+                   D=o["D"], best_fit=o["best_fit"], fx=o["fit_x"], fy=o["fit_y"],
+                   s1x=o["source1_x"], s1y=o["source1_y"], s2x=o["source2_x"],
+                   s2y=o["source2_y"], k0=int(np.argmin(np.abs(t - ple.T0_TRUE))),
+                   kmin=k, umin=float(u1[k]), Amax=float(np.max(o["A"])),
+                   u0=c["u0_true"], xiE=c["xi_rel"], pte=c["P_days"] / ple.TE_TRUE,
+                   regime=regime.get(c["id"], ""))
+        ple.FIGDATA.mkdir(parents=True, exist_ok=True)
+        path = ple.FIGDATA / f"regime_traj_{c['id']}.npz"
+        np.savez(path, **{key: np.asarray(v) for key, v in out.items()})
+        print(f"ID {c['id']} D = {out['D']:.3f} regime {out['regime']} -> {path}")
+
+
+def load_id(i):
+    path = ple.FIGDATA / f"regime_traj_{int(i)}.npz"
+    if not path.exists():
+        raise SystemExit(f"{path} missing: run with --ids ... --compute first")
+    with np.load(path) as z:
+        out = {key: z[key] for key in z.files}
+    for key in ("k0", "kmin"):
+        out[key] = int(out[key])
+    for key in ("D", "umin", "Amax", "u0", "xiE", "pte"):
+        out[key] = float(out[key])
+    out["regime"] = str(out["regime"])
+    case = dict(u0=out["u0"], xiE=out["xiE"], pte=out["pte"],
+                title=ple.REGIME_TITLES.get(out["regime"], ""))
+    return case, out
+
+
 def case_path(k):
     return ple.FIGDATA / f"u0_peak_case{k}.npz"
 
@@ -144,7 +182,7 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
     # that the reference trajectory is beta = u0 and tau = (t - t0)/tE.
     s1t, s1b = -out["s1x"], -out["s1y"]
     s2t, s2b = -out["s2x"], -out["s2y"]
-    pt, pb = -out["px"], -out["py"]
+    pt, pb = (-out["px"], -out["py"]) if "px" in out else (None, None)
     ft, fb = -out["fx"], -out["fy"]
     axT.axhline(0.0, color="0.85", lw=0.5, zorder=0)
     axT.axvline(0.0, color="0.85", lw=0.5, zorder=0)
@@ -157,7 +195,8 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
     axT.plot(s1t[k0], s1b[k0], "o", ms=4, mfc="white", mec="k", zorder=6)
     axT.plot(s1t[km], s1b[km], "o", ms=4, mfc="k", mec="k", zorder=6)
     axT.plot([0.0], [0.0], marker="+", ms=7, mew=1.1, color="k", ls="none", zorder=7)
-    ys = np.concatenate([s1b, pb, fb if show_fit else s2b, [0.0]])
+    ys = np.concatenate([s1b, pb, fb if show_fit else s2b, [0.0]] if pb is not None
+                        else [s1b, s2b, [0.0]])
     pad = 0.12 * (ys.max() - ys.min())
     axT.set_ylim(ys.min() - pad, ys.max() + pad)
     axT.set_ylabel(r"$\beta$")
@@ -169,7 +208,8 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
         fig.text(rect_traj[0] - 0.07, rect_traj[1] + rect_traj[3] + 0.006, f"({letter})",
                  ha="left", va="bottom", fontsize=FS_PANEL)
     fig.text(rect_traj[0], rect_traj[1] + rect_traj[3] + 0.006,
-             rf"$u_0={case['u0']:g}$, $\xi_E={case['xiE']:g}$, $P/t_E={case['pte']:g}$"
+             (case["title"] + "\n" if case.get("title") else "")
+             + rf"$u_0={case['u0']:g}$, $\xi_E={case['xiE']:g}$, $P/t_E={case['pte']:g}$"
              + ("," + "\n" + rf"$\mathcal{{D}}={D_tex}$" if show_fit else ""),
              ha="left", va="bottom", fontsize=FS_ANNOT)
 
@@ -194,10 +234,48 @@ def draw_case(fig, rect_traj, rect_lc, case, out, letter, xlim, show_fit=True):
     return axT, axA
 
 
+def regimes_figure(ids, compute):
+    """Section 3: one row of simulated luminous pairs, one per regime, without fits."""
+    if compute:
+        compute_ids(ids)
+    cases = [load_id(i) for i in ids]
+    W, n = fig_width(1.0), len(ids)
+    h_head, h_tr, gap, h_lc, h_xl, h_leg = 0.55, 1.25, 0.06, 1.25, 0.50, 0.35
+    H = h_head + h_tr + gap + h_lc + h_xl + h_leg
+    fig = plt.figure(figsize=(W, H))
+    left, right, sep = 0.075, 0.99, 0.065
+    w = (right - left - (n - 1) * sep) / n
+    y_lc = h_leg + h_xl
+    y_tr = y_lc + h_lc + gap
+    for i, (c, o) in enumerate(cases):
+        x = left + i * (w + sep)
+        axT, axA = draw_case(fig, [x, y_tr / H, w, h_tr / H], [x, y_lc / H, w, h_lc / H],
+                             c, o, "abc"[i], (-WINDOW_TE, WINDOW_TE), show_fit=False)
+        if i:
+            axT.set_ylabel("")
+            axA.set_ylabel("")
+    handles = [Line2D([], [], color="k", lw=LW_MAIN),
+               Line2D([], [], color="0.55", lw=LW_THIN),
+               Line2D([], [], marker="o", ms=4, mfc="white", mec="k", ls="none"),
+               Line2D([], [], marker="o", ms=4, mfc="k", mec="k", ls="none"),
+               Line2D([], [], marker="+", ms=7, mew=1.1, color="k", ls="none")]
+    labels = ["star 1", "star 2", r"star 1 at $t_0$", "closest approach", "lens"]
+    fig.legend(handles, labels, loc="lower center", ncol=5, bbox_to_anchor=(0.5, 0.005),
+               fontsize=FS_ANNOT - 1.5, handlelength=1.6, columnspacing=1.0)
+    stem = ple.OUTDIR / "regimes_simulated"
+    save_figure(fig, stem)
+    plt.close(fig)
+    print("saved:", stem.with_suffix(".png"))
+
+
 def main():
     show_fit = "--no-fit" not in sys.argv[1:]
     apply_paper_style(usetex="--no-usetex" not in sys.argv[1:])
     args = sys.argv[1:]
+    if "--ids" in args:
+        regimes_figure([int(a) for a in args[args.index("--ids") + 1:] if a.isdigit()],
+                       "--compute" in args)
+        return
     single = "--case" in args
     ks = [int(args[args.index("--case") + 1])] if single else list(range(len(CASES)))
     cases = [CASES[k] for k in ks]

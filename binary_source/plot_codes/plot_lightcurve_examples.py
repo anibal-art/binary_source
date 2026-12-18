@@ -2402,7 +2402,7 @@ REGIME_TITLES = {"orbital": "orbital motion dominates",
                  "combined": "orbital motion and separation"}
 
 
-def plot_gallery(ids, ncol=None):
+def plot_gallery(ids, ncol=None, name="bspl_gallery"):
     """
     Gallery of the chosen candidates, in the given order. With the classified CSV
     (--classify), each row is titled by the regime of its first panel and luminous
@@ -2418,8 +2418,9 @@ def plot_gallery(ids, ncol=None):
     titled = bool(regime)
     fig = plt.figure(figsize=(7.1, (2.45 if titled else 2.6) * nrow))
     outer = fig.add_gridspec(nrow, ncol, hspace=0.30 if titled else 0.12, wspace=0.28,
-                             left=0.07, right=0.985, bottom=0.085,
+                             left=0.09, right=0.985, bottom=0.085,
                              top=0.965 if titled else 0.99)
+    prev = None
     for j, c in enumerate(cases):
         out = load_gallery_case(c["id"])
         rg = regime.get(c["id"], {})
@@ -2430,9 +2431,10 @@ def plot_gallery(ids, ncol=None):
         ax = fig.add_subplot(inner[0])
         axr = fig.add_subplot(inner[1], sharex=ax)
         draw_lc(ax, axr, out, c, ratio=rg.get("ratio", ""))
-        if titled and j % ncol == 0:
+        if titled and (j % ncol == 0 or rg.get("regime") != prev):
             ax.set_title(REGIME_TITLES.get(rg.get("regime", ""), ""), loc="left",
                          fontsize=8, pad=3)
+        prev = rg.get("regime")
         ax.tick_params(labelbottom=False)
         if j // ncol < nrow - 1:
             axr.tick_params(labelbottom=False)
@@ -2445,7 +2447,8 @@ def plot_gallery(ids, ncol=None):
             axr.set_xlabel(r"$(t-t_0)/t_E$")
         if j == 0:
             ax.legend(loc="center right", fontsize=6.5, frameon=False)
-    png, pdf = OUTDIR / "bspl_gallery.png", OUTDIR / "bspl_gallery.pdf"
+    fig.align_ylabels()
+    png, pdf = OUTDIR / f"{name}.png", OUTDIR / f"{name}.pdf"
     fig.savefig(png, dpi=300)
     fig.savefig(pdf)
     plt.close(fig)
@@ -2463,6 +2466,8 @@ def main():
                          "results/lightcurve_figures/")
     ap.add_argument("--gallery-ncol", type=int, default=None,
                     help="panels per row of the gallery (one regime per row)")
+    ap.add_argument("--gallery-name", default="bspl_gallery",
+                    help="output file name of the gallery (bspl_regimes for Section 3)")
     ap.add_argument("--check-starts", type=int, nargs="+", default=None, metavar="ID",
                     help="PSPL fit from the truth vs a multistart grid, for gallery IDs")
     ap.add_argument("--expansion-cases", action="store_true",
@@ -2507,7 +2512,7 @@ def main():
         if args.candidates:
             gallery_candidates(args.workers)
         if args.gallery:
-            plot_gallery(args.gallery, args.gallery_ncol)
+            plot_gallery(args.gallery, args.gallery_ncol, args.gallery_name)
         return
     print("=" * 80)
     print("FIXED BSPL--PSPL LIGHT-CURVE EXAMPLES")

@@ -129,7 +129,7 @@ def outfile_for(directory, i_u0, i_xi, i_geo):
     return Path(directory) / f"u0_{i_u0:02d}" / f"xi_{i_xi:03d}_geo_{i_geo:03d}.npz"
 
 
-def valid_npz(path, expected_P, weight_power=0.0, static_pair=False):
+def valid_npz(path, expected_P, weight_power=0.0, static_pair=False, noise=None):
     path = Path(path)
     if not path.exists():
         return False
@@ -141,6 +141,9 @@ def valid_npz(path, expected_P, weight_power=0.0, static_pair=False):
                     and str(d["fit_objective"].item()) == FIT_OBJECTIVE
                     and (float(d["weight_power"]) == weight_power
                          if "weight_power" in d.files else weight_power == 0.0)
+                    and (np.allclose(d["noise_f146"], noise) if noise is not None
+                         else "noise_f146" not in d.files
+                         or np.all(np.isnan(d["noise_f146"])))
                     and (not static_pair or ("static_pair_fit" in d.files
                                              and bool(d["static_pair_fit"]))))
     except Exception:
@@ -148,7 +151,7 @@ def valid_npz(path, expected_P, weight_power=0.0, static_pair=False):
 
 
 def grid_kwargs(u0, xi, geom, pte, q_pair, window_te=WINDOW_TE, weight_power=0.0,
-                static_pair=False, t=None, store_curves=False):
+                static_pair=False, t=None, store_curves=False, noise=None):
     """Arguments of run_grid_and_save_npz_kepler for one (u0, xi, orientation) task."""
     theta, phi, inc = geom
     q_m, q_f = q_pair
@@ -173,29 +176,32 @@ def grid_kwargs(u0, xi, geom, pte, q_pair, window_te=WINDOW_TE, weight_power=0.0
         rms_on_magnification=True,
         store_curves=bool(store_curves),
         weight_power=float(weight_power),
+        noise_f146=None if noise is None else tuple(float(v) for v in noise),
         static_pair_fit=bool(static_pair),
     )
 
 
 def worker(task):
     i_u0, u0, i_xi, xi, i_geo, geom, pte, q_pair, directory, *opt = task
-    window_te, weight_power, static_pair = (tuple(opt) + (False,))[:3] if opt else (
-        WINDOW_TE, 0.0, False)
+    window_te, weight_power, static_pair, noise = (tuple(opt) + (False, None))[:4] if opt else (
+        WINDOW_TE, 0.0, False, None)
     out = outfile_for(directory, i_u0, i_xi, i_geo)
     P_grid = np.asarray(pte) * TE
-    if valid_npz(out, P_grid, weight_power, static_pair):
+    if valid_npz(out, P_grid, weight_power, static_pair, noise):
         return "skip"
     out.parent.mkdir(parents=True, exist_ok=True)
     run_grid_and_save_npz_kepler(
         out_npz_path=str(out),
-        **grid_kwargs(u0, xi, geom, pte, q_pair, window_te, weight_power, static_pair))
+        **grid_kwargs(u0, xi, geom, pte, q_pair, window_te, weight_power, static_pair,
+                      noise=noise))
     return "done"
 
 
 def build_tasks(u0_values, xi_grid, pte_grid, geo, directory, q_pair=(Q_M, 0.0),
-                window_te=WINDOW_TE, weight_power=0.0, static_pair=False):
+                window_te=WINDOW_TE, weight_power=0.0, static_pair=False, noise=None):
     return [(i_u0, float(u0), i_xi, float(xi), i_g, tuple(g), pte_grid, tuple(q_pair),
-             str(directory), float(window_te), float(weight_power), bool(static_pair))
+             str(directory), float(window_te), float(weight_power), bool(static_pair),
+             noise)
             for i_u0, u0 in enumerate(u0_values)
             for i_xi, xi in enumerate(xi_grid)
             for i_g, g in enumerate(geo)]
@@ -310,6 +316,12 @@ def main():
     ap.add_argument("--weight-power", type=float, default=0.0,
                     help="weight A**(-p) in the PSPL objective and in D: 0 uniform "
                          "(default D), 1 photon noise, 2 constant magnitude errors")
+    ap.add_argument("--noise-f146", type=float, default=None, metavar="MAG",
+                    help="weights of the Roman F146 noise model (roman_rubin) for a source "
+                         "of this AB magnitude, propagated to magnification (replaces "
+                         "--weight-power); directory tag _f146_<MAG>_g<G>")
+    ap.add_argument("--blend", type=float, default=0.0, metavar="G",
+                    help="with --noise-f146: blend ratio g = F_B/F_S")
     ap.add_argument("--xi-step", type=int, default=1,
                     help="keep every k-th xi node (robustness test on a subset)")
     ap.add_argument("--static-pair", action="store_true",
@@ -363,6 +375,8 @@ def main():
             tag += f"_{args.orientations}"
         if args.window_te != WINDOW_TE or args.weight_power != 0.0:
             tag += f"_w{args.window_te:g}_p{args.weight_power:g}".replace(".", "p")
+        if args.noise_f146 is not None:
+            tag += f"_f146_{args.noise_f146:g}_g{args.blend:g}".replace(".", "p")
         if args.static_pair:
             tag += "_sp"
         directory = final_output_dir(f"{OUTPUT_NAME}_u0_{tag}")
@@ -385,6 +399,8 @@ def main():
 
     tasks = build_tasks(u0s, xis, ptes, geo, directory, q_pair,
                         window_te=args.window_te, weight_power=args.weight_power,
+                        noise=(None if args.noise_f146 is None
+                               else (args.noise_f146, args.blend)),
                         static_pair=args.static_pair)
     if args.shard:
         k_sh, n_sh = args.shard

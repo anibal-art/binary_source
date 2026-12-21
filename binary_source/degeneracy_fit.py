@@ -223,6 +223,31 @@ def fit_static_pair(t, A_truth, x_frozen, s, qflux, weight=None,
     return x, static_pair_magnification(t, *x[:3], s, x[3], qflux)
 
 
+def roman_noise_weight(A, noise_f146, snr_min=5.0):
+    """
+    Weights w = sigma_A**-2 of the Roman F146 noise model of roman_rubin
+    (Pandeia grid), propagated from flux to magnification at fixed fluxes:
+
+        F = F_S (A + g),  m = m_S - 2.5 log10(A + g),
+        sigma_A = sigma_F / F_S = (sigma_F / F)(m) (A + g),
+
+    with noise_f146 = (m_S, g): F146 AB magnitude of the source and blend
+    ratio g = F_B / F_S.  Epochs that roman_rubin rejects (invalid or
+    saturated, or S/N < snr_min) get w = 0.  The weights depend only on A,
+    so D keeps its dependence on (u0, xi_E, P/tE) and the orientation only.
+    """
+    from binary_source.analysis.roman_bspl_roman_rubin import load_roman_rubin
+    m_S, g = (float(v) for v in noise_f146)
+    A = np.asarray(A, dtype=float)
+    res = load_roman_rubin()[3]().evaluate_ab(m_S - 2.5 * np.log10(A + g))
+    frac = np.asarray(res["fractional_flux_error"], dtype=float)
+    ok = (np.asarray(res["valid"], dtype=bool) & np.isfinite(frac) & (frac > 0.0)
+          & (np.asarray(res["snr"], dtype=float) >= snr_min))
+    w = np.zeros_like(A)
+    w[ok] = 1.0 / (frac[ok] * (A[ok] + g)) ** 2
+    return w
+
+
 def intrinsic_magnification_objective(
     fit_params,
     t,
@@ -753,6 +778,10 @@ def run_grid_and_save_npz_kepler(
     # (0: uniform, the default D; 1: photon noise; 2: constant magnitude errors)
     weight_power: float = 0.0,
 
+    # Roman F146 noise weights (roman_noise_weight), (source AB mag, blend ratio
+    # g = F_B/F_S); replaces weight_power when given
+    noise_f146: tuple | None = None,
+
     # also fit the best static configuration of the true pair (fit_static_pair):
     # D_ORB = D(truth - static pair), D_STATIC_PAIR = D(static pair - its PSPL)
     static_pair_fit: bool = False,
@@ -1149,7 +1178,8 @@ def run_grid_and_save_npz_kepler(
                 dtype=float,
             )
 
-            weight = (None if weight_power == 0.0
+            weight = (roman_noise_weight(A_truth, noise_f146) if noise_f146 is not None
+                      else None if weight_power == 0.0
                       else np.asarray(A_truth, dtype=float) ** (-weight_power))
 
             res = so.minimize(
@@ -1397,7 +1427,8 @@ def run_grid_and_save_npz_kepler(
                                              weight=weight)
                 D_ORB[j_P] = compute_D_metric(t=t, A_truth=A_truth, A_fit=A_sp,
                                               weight=weight)
-                w_sp = None if weight_power == 0.0 else A_sp ** (-weight_power)
+                w_sp = (roman_noise_weight(A_sp, noise_f146) if noise_f146 is not None
+                        else None if weight_power == 0.0 else A_sp ** (-weight_power))
                 r_sp = so.minimize(
                     intrinsic_magnification_objective, x0=x_sp[:3],
                     args=(t, A_sp, w_sp), method="Nelder-Mead",
@@ -1531,6 +1562,9 @@ def run_grid_and_save_npz_kepler(
         fit_objective=np.array(FIT_OBJECTIVE),
 
         weight_power=np.float64(weight_power),
+
+        noise_f146=np.asarray(noise_f146 if noise_f146 is not None
+                              else (np.nan, np.nan), dtype=float),
 
         code_commit=np.array(CODE_COMMIT),
 

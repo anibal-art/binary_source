@@ -235,6 +235,10 @@ def roman_noise_weight(A, noise_f146, snr_min=5.0):
     ratio g = F_B / F_S.  Epochs that roman_rubin rejects (invalid or
     saturated, or S/N < snr_min) get w = 0.  The weights depend only on A,
     so D keeps its dependence on (u0, xi_E, P/tE) and the orientation only.
+
+    The weights are divided by their maximum.  D does not depend on their scale,
+    but the PSPL objective does: unnormalized (w ~ 1e4-1e5), its rounding error
+    reaches the absolute fatol of the Nelder-Mead fit, which then never converges.
     """
     from binary_source.analysis.roman_bspl_roman_rubin import load_roman_rubin
     m_S, g = (float(v) for v in noise_f146)
@@ -245,7 +249,7 @@ def roman_noise_weight(A, noise_f146, snr_min=5.0):
           & (np.asarray(res["snr"], dtype=float) >= snr_min))
     w = np.zeros_like(A)
     w[ok] = 1.0 / (frac[ok] * (A[ok] + g)) ** 2
-    return w
+    return w / w.max() if w.max() > 0.0 else w
 
 
 def intrinsic_magnification_objective(

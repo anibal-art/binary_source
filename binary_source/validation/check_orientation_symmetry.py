@@ -32,6 +32,7 @@ CASES = [  # (u0, xi_rel, (q_M, q_f))
     (0.3, 0.06, (0.5, 0.05)),
     (0.01, 0.14, (0.8, 0.3)),
     (1.0, 0.3, (1.0, 1.0)),
+    (0.3, 0.3, (0.5, 0.0)),   # one luminous source: no static-pair fit
 ]
 KEYS = ("D", "D_ORB", "D_STATIC_PAIR", "DTE", "DU0", "DT0")
 
@@ -54,9 +55,15 @@ def partners(theta, phi, inc):
 def run(tmp, tag, u0, xi, q_pair, geom):
     out = Path(tmp) / f"{tag}.npz"
     run_grid_and_save_npz_kepler(out_npz_path=str(out),
-                                 **grid_kwargs(u0, xi, geom, pte, q_pair, static_pair=True))
+                                 **grid_kwargs(u0, xi, geom, pte, q_pair,
+                                               static_pair=q_pair[1] > 0.0))
     with np.load(out, allow_pickle=False) as z:
-        return {k: np.asarray(z[k], dtype=float) for k in KEYS + ("SUCCESS",)}
+        return {k: np.asarray(z[k], dtype=float) for k in keys_for(q_pair) + ("SUCCESS",)}
+
+
+def keys_for(q_pair):
+    return KEYS if q_pair[1] > 0.0 else tuple(k for k in KEYS
+                                              if k not in ("D_ORB", "D_STATIC_PAIR"))
 
 
 worst = {"redundancy": 0.0, "symmetry": 0.0}
@@ -74,7 +81,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     print(f"  P/tE={pt:g}: a fit failed, skipped")
                     continue
                 line = [f"  P/tE={pt:<6g}"]
-                for k in KEYS:
+                for k in keys_for(q_pair):
                     a = res["original"][k][j]
                     for name, sign in (("redundancy", 1.0), ("symmetry",
                                                              -1.0 if k == "DT0" else 1.0)):
@@ -85,7 +92,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 print(" ".join(line))
                 for name in ("redundancy", "symmetry"):
                     diffs = []
-                    for k in KEYS:
+                    for k in keys_for(q_pair):
                         a = res["original"][k][j]
                         b = (-1.0 if (name == "symmetry" and k == "DT0") else 1.0) \
                             * res[name][k][j]

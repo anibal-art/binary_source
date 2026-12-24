@@ -92,7 +92,7 @@ SMOKE = dict(u0=np.array([0.1]), xi=np.logspace(-2, 0, 3),
 OUTPUT_NAME = "xiE_ptE_maps"
 
 
-def geometries(n_random, seed=GEOMETRY_SEED, method="random"):
+def geometries(n_random, seed=GEOMETRY_SEED, method="random", grid=(4, 8, 8)):
     """
     Rows (theta, phi, i). Row 0 is the main-text reference geometry.
     random: theta, phi uniform in [0, 2pi), sin i uniform in [-1, 1].
@@ -101,7 +101,18 @@ def geometries(n_random, seed=GEOMETRY_SEED, method="random"):
             orbit and (-theta, pi - phi) its mirror image traversed backwards in time,
             with the same D, D_ORB, D_STATIC_PAIR, DTE and DU0
             (validation/check_orientation_symmetry.py).
+    grid  : grid[0] x grid[1] x grid[2] nodes at the centres of equal cells of
+            theta in [0, pi/2), phi in [0, 2pi), sin i in [-1, 1] (the same reduced
+            domain); every node stands for the same probability, so no weights.
     """
+    if method == "grid":
+        n_t, n_p, n_s = grid
+        t = 0.5 * np.pi * (np.arange(n_t) + 0.5) / n_t
+        p = 2.0 * np.pi * (np.arange(n_p) + 0.5) / n_p
+        s = -1.0 + 2.0 * (np.arange(n_s) + 0.5) / n_s
+        T, F, S = np.meshgrid(t, p, s, indexing="ij")
+        rows = np.c_[T.ravel(), F.ravel(), np.arcsin(S.ravel())]
+        return np.vstack([[0.0, 0.0, np.pi / 2.0], rows])
     if method == "sobol":
         from scipy.stats import qmc
         sampler = qmc.Sobol(d=3, scramble=True, seed=seed)
@@ -329,9 +340,13 @@ def main():
                          "(D_ORB, D_STATIC_PAIR)")
     ap.add_argument("--n-geo", type=int, default=N_GEOMETRIES,
                     help="number of orientations (random: the first n of the 24)")
-    ap.add_argument("--orientations", choices=("random", "sobol"), default="random",
-                    help="random (default) or a scrambled Sobol sequence in the reduced "
-                         "domain of orientations (directory tag _sobol)")
+    ap.add_argument("--orientations", choices=("random", "sobol", "grid"), default="random",
+                    help="random (default), a scrambled Sobol sequence in the reduced "
+                         "domain of orientations (directory tag _sobol), or a grid in that "
+                         "domain (--grid; tag _grid<n_t>x<n_p>x<n_s>)")
+    ap.add_argument("--grid", type=int, nargs=3, default=(4, 8, 8),
+                    metavar=("N_THETA", "N_PHI", "N_SINI"),
+                    help="with --orientations grid: nodes in theta, phi and sin i")
     ap.add_argument("--directory", type=Path, default=None,
                     help="with --summarize: directory of the run (results/final_<commit>/...), "
                          "needed when the code has been committed since the run")
@@ -352,7 +367,8 @@ def main():
     elif args.u0:
         u0s, xis, ptes, geo = (np.array(args.u0, dtype=float), XI_E_GRID, PTE_GRID,
                                geometries(N_GEOMETRIES) if args.orientations == "random"
-                               else geometries(args.n_geo, method=args.orientations))
+                               else geometries(args.n_geo, method=args.orientations,
+                                               grid=tuple(args.grid)))
         tag = "_".join(f"{u:g}".replace(".", "p") for u in u0s)
         if args.refine > 1:
             k = args.refine
@@ -367,12 +383,15 @@ def main():
         if args.xi_step > 1:
             xis = xis[::args.xi_step]
             tag += f"_xs{args.xi_step}"
-        if args.n_geo != N_GEOMETRIES:
-            if args.orientations == "random":
-                geo = geo[:args.n_geo + 1]
-            tag += f"_g{args.n_geo}"
-        if args.orientations != "random":
-            tag += f"_{args.orientations}"
+        if args.orientations == "grid":
+            tag += "_grid" + "x".join(str(n) for n in args.grid)
+        else:
+            if args.n_geo != N_GEOMETRIES:
+                if args.orientations == "random":
+                    geo = geo[:args.n_geo + 1]
+                tag += f"_g{args.n_geo}"
+            if args.orientations != "random":
+                tag += f"_{args.orientations}"
         if args.window_te != WINDOW_TE or args.weight_power != 0.0:
             tag += f"_w{args.window_te:g}_p{args.weight_power:g}".replace(".", "p")
         if args.noise_f146 is not None:

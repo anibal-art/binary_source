@@ -1,14 +1,22 @@
 #!/usr/bin/env python3
 """
 Equivalent orientations of the circular xallarap (pyLIMA): for each case, the
-production grid runner (scan_xiE_ptE.grid_kwargs, static pair on) is run for an
-orientation (alpha, i, phi) and for
+true BSPL magnification curve of the production grid runner
+(scan_xiE_ptE.grid_kwargs, store_curves on) is computed for an orientation
+(alpha, i, phi) and for
 
   redundancy : (alpha + pi, i, phi + pi)   same orbit on the sky
   symmetry   : (-alpha, i, pi - phi)       mirror image, time reversed
 
-Expected: D, D_ORB, D_STATIC_PAIR, DTE, DU0 equal in the three runs; DT0 equal for
-the redundancy and of opposite sign for the symmetry (up to the fit tolerance).
+With tau = (t - t0)/tE and M = diag(-1, 1), the model of Section 2 gives
+u'(tau) = u(tau) for the redundancy and u'(tau) = M u(-tau) for the symmetry, so
+
+  redundancy : A'(t) = A(t)
+  symmetry   : A'(t0 + tau) = A(t0 - tau)
+
+The time grid is symmetric about t0, so the time reversal is the reversed array.
+Only the true curves are compared; the PSPL fits that the runner also performs
+are not used (equal D would not show that the curves are equal).
 
 Usage (repository root):
     python binary_source/validation/check_orientation_symmetry.py [--geo 1 5] [--pte 1 6 100]
@@ -34,8 +42,6 @@ CASES = [  # (u0, xi_rel, (q_M, q_f))
     (1.0, 0.3, (1.0, 1.0)),
     (0.3, 0.3, (0.5, 0.0)),   # one luminous source: no static-pair fit
 ]
-KEYS = ("D", "D_ORB", "D_STATIC_PAIR", "DTE", "DU0", "DT0")
-
 ap = argparse.ArgumentParser()
 ap.add_argument("--geo", type=int, nargs="+", default=(1, 5),
                 help="rows of scan_xiE_ptE.geometries(24)")
@@ -53,17 +59,12 @@ def partners(theta, phi, inc):
 
 
 def run(tmp, tag, u0, xi, q_pair, geom):
+    """True magnification curves (one row per P/tE) and the time grid."""
     out = Path(tmp) / f"{tag}.npz"
-    run_grid_and_save_npz_kepler(out_npz_path=str(out),
-                                 **grid_kwargs(u0, xi, geom, pte, q_pair,
-                                               static_pair=q_pair[1] > 0.0))
+    kw = grid_kwargs(u0, xi, geom, pte, q_pair, static_pair=False, store_curves=True)
+    run_grid_and_save_npz_kepler(out_npz_path=str(out), **kw)
     with np.load(out, allow_pickle=False) as z:
-        return {k: np.asarray(z[k], dtype=float) for k in keys_for(q_pair) + ("SUCCESS",)}
-
-
-def keys_for(q_pair):
-    return KEYS if q_pair[1] > 0.0 else tuple(k for k in KEYS
-                                              if k not in ("D_ORB", "D_STATIC_PAIR"))
+        return np.asarray(z["A_truth_grid"], dtype=float), np.asarray(kw["t"], dtype=float)
 
 
 worst = {"redundancy": 0.0, "symmetry": 0.0}
@@ -71,33 +72,21 @@ with tempfile.TemporaryDirectory() as tmp:
     for u0, xi, q_pair in CASES:
         for g in args.geo:
             th, ph, inc = G[g]
-            res = {name: run(tmp, f"u{u0:g}_x{xi:g}_g{g}_{name}", u0, xi, q_pair, geom)
-                   for name, geom in partners(th, ph, inc).items()}
+            curves = {name: run(tmp, f"u{u0:g}_x{xi:g}_g{g}_{name}", u0, xi, q_pair, geom)
+                      for name, geom in partners(th, ph, inc).items()}
+            A, t = curves["original"]
+            assert np.allclose(t - t.mean(), -(t[::-1] - t.mean()), rtol=0, atol=1e-9)
             print(f"\nu0={u0:g} xi_rel={xi:g} (q_M, q_f)={q_pair} orientation {g}: "
                   f"(alpha, phi, i)=({th:.3f}, {ph:.3f}, {inc:.3f})")
-            ok = np.all([res[n]["SUCCESS"] for n in res], axis=0).astype(bool)
             for j, pt in enumerate(pte):
-                if not ok[j]:
-                    print(f"  P/tE={pt:g}: a fit failed, skipped")
-                    continue
-                line = [f"  P/tE={pt:<6g}"]
-                for k in keys_for(q_pair):
-                    a = res["original"][k][j]
-                    for name, sign in (("redundancy", 1.0), ("symmetry",
-                                                             -1.0 if k == "DT0" else 1.0)):
-                        b = sign * res[name][k][j]
-                        rel = abs(a - b) / max(abs(a), 1e-12)
-                        worst[name] = max(worst[name], rel)
-                    line.append(f"{k}={a:.4e}")
-                print(" ".join(line))
-                for name in ("redundancy", "symmetry"):
-                    diffs = []
-                    for k in keys_for(q_pair):
-                        a = res["original"][k][j]
-                        b = (-1.0 if (name == "symmetry" and k == "DT0") else 1.0) \
-                            * res[name][k][j]
-                        diffs.append(f"{k} {abs(a - b) / max(abs(a), 1e-12):.1e}")
-                    print(f"      {name:10s}: " + "  ".join(diffs))
+                dev = np.max(np.abs(A[j] - 1.0))          # size of the event
+                diff = {"redundancy": np.max(np.abs(curves["redundancy"][0][j] - A[j])),
+                        "symmetry": np.max(np.abs(curves["symmetry"][0][j][::-1] - A[j]))}
+                for name, d in diff.items():
+                    worst[name] = max(worst[name], d / dev)
+                print(f"  P/tE={pt:<6g} max|A-1|={dev:.3e}   "
+                      f"redundancy max|A'(t)-A(t)|={diff['redundancy']:.1e}   "
+                      f"symmetry max|A'(t0+tau)-A(t0-tau)|={diff['symmetry']:.1e}")
 
-print(f"\nlargest relative difference: redundancy {worst['redundancy']:.1e}, "
+print(f"\nlargest difference relative to max|A-1|: redundancy {worst['redundancy']:.1e}, "
       f"symmetry {worst['symmetry']:.1e}")

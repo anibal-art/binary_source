@@ -179,9 +179,92 @@ Next: compare 3 × 6 × 6 with 4 × 8 × 8 (`--parts "" --summary ..._grid3x6x6/
 nearly all P/tE, use 3 × 6 × 6 for every section (median and 16–84% band); otherwise use
 4 × 8 × 8.
 
-## 7. Pending
+## 7. Grid 3 × 6 × 6 against 4 × 8 × 8; change to an extensible Sobol sequence
 
-- Result of 3 × 6 × 6 against 4 × 8 × 8; choice of grid.
+3 × 6 × 6 against 4 × 8 × 8 (job 119946 done), |difference| in dex of ξ, median over
+P/tE (max; P/tE beyond one step):
+
+| u0 | p50, 1e-2 | p50, 1e-3 | p16, 1e-2 | p16, 1e-3 | p84, 1e-2 | p84, 1e-3 |
+|---|---|---|---|---|---|---|
+| 0.01 | 0.013 (0.072; 5) | 0.019 (0.037; 0) | 0.015 (0.051; 1) | 0.031 (0.417; 11) | 0.004 (0.021; 0) | 0.008 (0.023; 0) |
+| 0.3 | 0.007 (0.048; 1) | 0.017 (0.029; 0) | 0.012 (0.154; 2) | 0.023 (0.125; 11) | 0.005 (0.028; 0) | 0.009 (0.017; 0) |
+| 1 | 0.011 (0.043; 0) | 0.017 (0.036; 0) | 0.015 (0.263; 5) | 0.025 (0.161; 10) | 0.007 (0.015; 0) | 0.010 (0.022; 0) |
+
+Median and 84th percentile converged at 3 × 6 × 6; the 16th percentile at D = 1e-3 not
+everywhere.
+
+Cell-centred grids are not nested under refinement (only under a factor 3), so a finer
+grid recomputes everything. The scrambled Sobol sequence in the reduced domain
+(`--orientations sobol --n-geo N`, seed 20261030) is extensible: the first 32 points of
+the 64-point set are the 32-point set (checked), and every 2^m set has exactly one
+point in each 1/2^m of the range of α, φ and sin i (checked for 32), so the sense of
+rotation is balanced. Convergence is checked by doubling N, reusing the earlier tasks.
+
+Sobol 32, one luminous source (job 119963, commit `0d879c5ee128`,
+`results/final_0d879c5ee128/xiE_ptE_maps_u0_0p01_0p3_1_refine2_g32_sobol`): discrepancy
+percentile 0, 16/16 in each half; against 4 × 8 × 8, p50 median differences
+0.010–0.039 dex with 5–16 P/tE beyond one step per case (comparable to 2 × 4 × 4).
+Figs. 3 and 4 regenerated from it in `results/figures_sobol32/`.
+
+Reuse of task files: `valid_npz` accepts only files of the current commit. Within one
+commit, the 64-point run reuses the 32-point files through hard links
+(`cp -al <g32>/u0_* <g64>/`). Across commits, `BINARY_SOURCE_ACCEPT_COMMITS` (commit
+`17c2c0e`) lists other commits whose files are accepted; each file keeps its own
+`code_commit`. Between `9d0d874` and `17c2c0e`, `degeneracy_fit.py` changed only in the
+Roman noise weights (not used without `--noise-f146`).
+
+Runs with 64 Sobol points:
+
+| Product | Job | Commit | Result directory | Reused |
+|---|---|---|---|---|
+| One luminous | 119964 | `0d879c5ee128` | `results/final_0d879c5ee128/..._refine2_g64_sobol` | g32 of the same commit (hard links) |
+| Two luminous, background, 4 pairs | 119965, 119967, 119969, 119971 | `17c2c0eaa20b` | `results/final_17c2c0eaa20b/..._refine2_qM*_qf*_g64_sobol` | `final_9d0d874ecdb9/..._g32_sobol` (copies, `cp -a`) |
+| Two luminous, frontier, 4 pairs | 119966, 119968, 119970, 119972 | `17c2c0eaa20b` | `results/final_17c2c0eaa20b/..._refine2_qM*_qf*_xs4_g64_sobol_sp` | `final_9d0d874ecdb9/..._xs4_g32_sobol_sp` (1980 files each) |
+
+Pairs (q_M, q_f): (0.5, 0.05), (0.8, 0.3), (0.5, 0.5), (1, 1), in that job order
+(background then frontier). Logs checked: dirty=False, accepted commit 9d0d874ecdb9,
+first tasks skipped.
+
+## 8. Convergence with 64 Sobol points (runs of section 7, all done 2026-12-29)
+
+Job times (elapsed, new tasks only): one luminous 65 min; two-luminous background
+48–73 min per pair; frontier 142–258 min per pair.
+
+One luminous, |difference| in dex of ξ, median over P/tE (P/tE beyond one step of
+0.045 dex):
+
+| u0 | comparison | p50, 1e-2 | p50, 1e-3 | p16, 1e-2 | p16, 1e-3 | p84, 1e-2 | p84, 1e-3 |
+|---|---|---|---|---|---|---|---|
+| 0.01 | Sobol 32 vs 64 | 0.012 (4) | 0.063 (25) | 0.012 (7) | 0.029 (12) | 0.003 (1) | 0.009 (0) |
+| 0.3 | Sobol 32 vs 64 | 0.026 (12) | 0.054 (25) | 0.010 (5) | 0.025 (14) | 0.004 (0) | 0.005 (0) |
+| 1 | Sobol 32 vs 64 | 0.012 (13) | 0.056 (24) | 0.022 (4) | 0.023 (12) | 0.002 (0) | 0.005 (0) |
+| 0.01 | Sobol 64 vs grid 4×8×8 | 0.010 (2) | 0.011 (0) | 0.019 (1) | 0.026 (3) | 0.008 (1) | 0.007 (0) |
+| 0.3 | Sobol 64 vs grid 4×8×8 | 0.010 (1) | 0.012 (0) | 0.014 (2) | 0.022 (6) | 0.007 (0) | 0.007 (0) |
+| 1 | Sobol 64 vs grid 4×8×8 | 0.008 (3) | 0.015 (6) | 0.007 (1) | 0.010 (0) | 0.003 (0) | 0.004 (0) |
+
+Sobol 64 agrees with the independent 4 × 8 × 8 grid within one ξ step in nearly all P/tE,
+for the median and both band edges; the 32-point median contour at D = 1e-3 was offset
+by ~0.06 dex.
+
+Two luminous, Sobol 32 (`final_9d0d874ecdb9`) vs 64 (`final_17c2c0eaa20b`). The contours
+are nearly vertical in these maps (ξ_rel almost independent of P/tE), so one shift in ξ
+appears at every P/tE. Cases with a median difference beyond one step:
+- (0.5, 0.05): p50 u0=0.01 D=1e-2 0.052 (17); p84 D=1e-2 0.060 (u0=0.01, 75), 0.071
+  (u0=0.3, 49), 0.056 (u0=1, 42).
+- (0.8, 0.3): p16 D=1e-2 0.059 (u0=0.01, 60), 0.058 (u0=0.3, 46).
+- (0.5, 0.5), (1, 1): none (largest median 0.030).
+All other medians ≤ 0.03 dex.
+
+Fits that failed (NaN) in the two-luminous background maps: 117, 110, 65, 48 for the four
+pairs. PSPL_offsets_tangent_check with 64 points shows about ten points of u0 = 0.3 and 1
+with ΔtE of opposite sign to the tangent prediction (not seen with 32); not yet traced.
+
+## 9. Pending
+
+- Two luminous: 64 against 128 for the band edges (p16, p84); decide whether the frontier needs 128.
+- Trace the opposite-sign ΔtE points of the tangent check (64 points).
+- Update the numbers quoted in the text (P*, crossings, f_tE, f_t0) from the 64-point runs.
+- (q_M, q_f) plane (Fig. 7) with the Sobol sequence (run_final_scans.py accepts only random orientations).
 - `--band` option in `plot_xiE_ptE_maps_physical.py` (16–84% band of each contour), to
   judge whether the figure stays readable.
 - One single source of orientations for all scans (`run_final_scans.py` for the

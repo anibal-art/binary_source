@@ -47,6 +47,7 @@ Usage (from the repository root):
 
 import argparse
 import multiprocessing as mp
+import os
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -140,6 +141,14 @@ def outfile_for(directory, i_u0, i_xi, i_geo):
     return Path(directory) / f"u0_{i_u0:02d}" / f"xi_{i_xi:03d}_geo_{i_geo:03d}.npz"
 
 
+# Task files of other commits accepted as valid (comma-separated short hashes), for
+# runs that extend an earlier one with more orientations when the fitting code is the
+# same in both commits (check with git diff before using it). Each file keeps its own
+# code_commit, so the summary still records where every value came from.
+ACCEPTED_COMMITS = {CODE_COMMIT} | {c.strip() for c in os.environ.get(
+    "BINARY_SOURCE_ACCEPT_COMMITS", "").split(",") if c.strip()}
+
+
 def valid_npz(path, expected_P, weight_power=0.0, static_pair=False, noise=None):
     path = Path(path)
     if not path.exists():
@@ -147,7 +156,7 @@ def valid_npz(path, expected_P, weight_power=0.0, static_pair=False, noise=None)
     try:
         with np.load(path, allow_pickle=False) as d:
             return (np.allclose(d["P_grid"], expected_P, rtol=1e-12, atol=0.0)
-                    and str(d["code_commit"].item()) == CODE_COMMIT
+                    and str(d["code_commit"].item()) in ACCEPTED_COMMITS
                     and not bool(d["code_dirty"].item())
                     and str(d["fit_objective"].item()) == FIT_OBJECTIVE
                     and (float(d["weight_power"]) == weight_power
@@ -431,6 +440,8 @@ def main():
     print(f"grid     : {len(u0s)} u0 x {len(xis)} {xi_name} x {len(geo)} geometries "
           f"x {len(ptes)} P/tE = {len(tasks) * len(ptes)} PSPL fits")
     print(f"commit   : {CODE_COMMIT} (dirty={CODE_DIRTY})  workers={args.workers}")
+    if len(ACCEPTED_COMMITS) > 1:
+        print(f"accepted : task files of commits {sorted(ACCEPTED_COMMITS - {CODE_COMMIT})}")
 
     if args.estimate:
         rng = np.random.default_rng(0)

@@ -31,6 +31,7 @@ import warnings
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.colors import to_hex
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plot_xiE_ptE_maps as base                                    # noqa: E402
@@ -102,7 +103,7 @@ def by_u0(args):
             raise SystemExit(f"{p}: xi_E or P/tE grid differs from {args.summaries[0]}")
     maps = sorted(((float(u), S, k) for S in data for k, u in enumerate(S["u0"])),
                   key=lambda m: m[0])
-    cols = plt.get_cmap("viridis")(np.linspace(0.0, 0.85, len(maps)))  # ordinal: u0
+    cols = [to_hex(c) for c in plt.get_cmap("viridis")(np.linspace(0.0, 0.85, len(maps)))]  # ordinal: u0
     fig, ax = plt.subplots(figsize=(fig_width(0.5), 3.0))
     for (u0, S, k), col in zip(maps, cols):
         base.draw_D_contours(ax, xi, pte, median_map(S, k), label=False, color=col)

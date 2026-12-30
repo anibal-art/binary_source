@@ -770,12 +770,12 @@ their paths are in `docs/roman_results_index.md`.
 |---|---|---|---|
 | 1 | `figures/figures_lightcurves/u0_peak_examples.png` | none | not in the repository |
 | 2 | `figures/figures_lightcurves/bspl_gallery.pdf` | `gallery_candidates.csv` | `plot_lightcurve_examples.py --gallery ID...` |
-| 3 | `figures/release/D_xiE_ptE_three_u0_physical.pdf` | one-luminous maps `final_52468b04987a`, `roman_sec6_final/ddet_dark.csv` | `plot_xiE_ptE_maps_physical.py` |
-| 4 | `figures/release/PSPL_biases_one_luminous.pdf` | one-luminous maps | `plot_xiE_ptE_maps.py --biases` |
-| 5 | `figures/release/D_xirel_ptE_two_luminous_main.pdf` | two-luminous maps `final_9d0d874ecdb9` (`_g32_sobol`, `_xs4_g32_sobol_sp`) | `plot_xirel_ptE_two_luminous.py --style minimal` |
-| 6 | `figures/release/frontier_pstar_xirel_clean.pdf` | `_xs4_g32_sobol_sp` | `plot_xiE_ptE_maps.py --frontier-figure --frontier-clean` |
+| 3 | `figures/release/D_xiE_ptE_three_u0_physical.pdf` | one-luminous maps `final_0d879c5ee128` (`_g64_sobol`) | `plot_xiE_ptE_maps_physical.py` |
+| 4 | `figures/release/PSPL_biases_one_luminous.pdf` | one-luminous maps `final_0d879c5ee128` (`_g64_sobol`) | `plot_xiE_ptE_maps.py --biases` |
+| 5 | `figures/release/D_xirel_ptE_two_luminous_main.pdf` | two-luminous maps `final_17c2c0eaa20b` (`_g64_sobol`, `_xs4_g64_sobol_sp`) | `plot_xirel_ptE_two_luminous.py --style minimal` |
+| 6 | `figures/release/frontier_pstar_xirel_clean.pdf` | `final_17c2c0eaa20b` (`_xs4_g64_sobol_sp`) | `plot_xiE_ptE_maps.py --frontier-figure --frontier-clean` |
 | 7 | `figures/release/qmass_qflux_orientations.pdf` | `qmass_qflux_tE30_n60_geo24/summary_qM_qf.npz` | `plot_qM_qf_orientations.py` |
-| 8 | `figures/release/D_xirel_ptE_two_luminous_appendix.pdf` | two-luminous maps | `plot_xirel_ptE_two_luminous.py --style light` |
+| 8 | `figures/release/D_xirel_ptE_two_luminous_appendix.pdf` | two-luminous maps `final_17c2c0eaa20b` (`_g64_sobol`) | `plot_xirel_ptE_two_luminous.py --style light` |
 | 9 | `figures/release/roman_calibration.pdf` | `gv_sec6_h0_final`, `roman_sec6_final` | `plot_sec6_validation.py` |
 | 10 | `figures/release/sec6_pairs_power_xirel_ptE.pdf` | `roman_sec6_2lum` | `plot_sec6_power_xiE_ptE.py --pairs-power` |
 

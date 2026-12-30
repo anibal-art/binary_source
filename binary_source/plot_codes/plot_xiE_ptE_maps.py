@@ -1053,7 +1053,8 @@ def bias_figure(S, outdir, roman=None, roman_f146=21.0, roman_g=0.0):
     cbar.set_label(r"median $|\Delta t_E|/t_E$", labelpad=3)
 
     # (b) fraction of the way from the barycentre line (f = 0) to the line tangent to
-    # the path of the star at t0 (f = 1), for the fitted tE and t0, against P/tE
+    # the path of the star at t0 (f = 1), for the fitted tE and t0, against P/tE;
+    # only tE is drawn, the t0 fractions are printed
     geo = np.asarray(S["geometries"], float)[1:]
     assert geo.shape[0] == n_geo, (geo.shape, n_geo)
     colours = (C_BLACK, C_BLUE, C_VERMILION)
@@ -1085,7 +1086,6 @@ def bias_figure(S, outdir, roman=None, roman_f146=21.0, roman_g=0.0):
         med, lo, hi = curves["tE"]
         ax_b.fill_between(pte, lo, hi, color=col, alpha=0.15, lw=0)
         ax_b.plot(pte, med, color=col, lw=LW_MAIN, label=rf"$u_0={u0:g}$")
-        ax_b.plot(pte, curves["t0"][0], color=col, lw=LW_THIN, ls="--")
         report[float(u0)] = curves
         # (c) material: fitted against tangent-line tE at long periods
         sel = good & np.isfinite(S["dtE_over_tE_all"][iu, :, 1:, :]) & \
@@ -1104,11 +1104,7 @@ def bias_figure(S, outdir, roman=None, roman_f146=21.0, roman_g=0.0):
     ax_b.tick_params(which="both", direction="in", top=True, right=True)
     ax_b.set_xlabel(r"$P/t_E$")
     ax_b.set_ylabel(r"fraction $f$")
-    h, l = ax_b.get_legend_handles_labels()
-    h += [plt.Line2D([], [], color="0.3", lw=LW_MAIN), plt.Line2D([], [], color="0.3", lw=LW_THIN,
-                                                          ls="--")]
-    l += [r"$t_E$", r"$t_0$"]
-    ax_b.legend(h, l, loc="center right", fontsize=FS_ANNOT - 2, handlelength=1.4)
+    ax_b.legend(loc="center right", fontsize=FS_ANNOT - 2, handlelength=1.4)
     panel_label(ax_b, "b", x=0.06, y=0.12)
 
     # (c) fitted Delta tE/tE against the exact tangent-line value, P/tE >= OFFSET_PTE_TANGENT
